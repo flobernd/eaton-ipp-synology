@@ -89,6 +89,15 @@ Two options replace them:
 > docker rmi $(docker images -q eaton-ipp-synology-builder)
 > ```
 
+## Limits
+
+The package is for x86_64 models.
+
+The package contains a NUT proxy, which passes the shutdown signal of IPP to the UPS monitoring of DSM. The proxy needs
+the TCP port 3493 free and accepts connections from the NAS itself alone.
+
+IPP 1.75 has the vulnerabilities CVE-2026-22615 to CVE-2026-22619, which affect each version below 2.0.
+
 ## Install the Package
 
 Open the "Package Center" and select "Manual Install." Choose the `eaton-ipp-x86_64-*.spk` package file and complete the wizard to install
@@ -136,7 +145,8 @@ If you see this information, the Eaton IPP proxy UPS integration is working as e
 
 ## Configure IPP
 
-Access the IPP web interface to begin configuration. The default login credentials are `admin` for both username and password.
+To begin the configuration, open the IPP web interface at `https://<address of the NAS>:4680`. The default login
+credentials are `admin` for both username and password.
 
 After logging in, navigate to the "Auto Discovery" menu to detect and connect to your UPS. Once connected, go to the "Shutdown" menu to
 configure the detected power source and specify the corresponding outlet/group.
