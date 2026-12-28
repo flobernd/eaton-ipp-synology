@@ -71,6 +71,9 @@ def has_session(cookies):
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     timeout = 60
+    # The headers and the body of an answer go out in two writes. With Nagle's algorithm the second one waits for the
+    # delayed ACK of the browser, about 40 ms.
+    disable_nagle_algorithm = True
 
     def do_GET(self):
         if self.path == "/key":
