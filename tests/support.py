@@ -42,13 +42,13 @@ class Client:
 
 class ProxyTest(unittest.TestCase):
     def setUp(self):
-        # The proxy watches the folder of its executable, so each test gets a copy of its own.
+        # The proxy looks for the signal file in the folder of its executable, so each test gets a copy of its own.
         self.folder = pathlib.Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.signal_file = self.folder / "lb_timestamp"
 
-    def start_proxy(self, **options):
+    def start_proxy(self):
         executable = shutil.copy(BUILT_PROXY, self.folder)
-        proxy = subprocess.Popen([executable], **options)
+        proxy = subprocess.Popen([executable])
         self.addCleanup(self.stop_proxy, proxy)
         return proxy
 

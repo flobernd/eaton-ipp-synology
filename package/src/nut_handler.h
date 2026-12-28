@@ -1,16 +1,19 @@
 #ifndef NUT_HANDLER_H
 #define NUT_HANDLER_H
 
-#include "nut_client_context.h"
+#include <stdbool.h>
 
-#define NUT_CMD_UNHANDLED  0
-#define NUT_CMD_HANDLED    1
-#define NUT_CMD_ERROR     -1
+// Name of the file that the shutdown script of IPP writes, relative to the working directory.
+#define LOW_BATTERY_FILE "lb_timestamp"
 
-// Parses and handles a given NUT protocol command line.
-// Returns NUT_CMD_HANDLED if the command was recognized and handled successfully,
-// NUT_CMD_UNHANDLED if the command is unknown, or a number < 0 on error.
-// Modifies the input buffer.
-int nut_handle_command(nut_client_context_t* context, char* input_line);
+typedef struct nut_client
+{
+    int fd;
+    bool has_username;
+    bool has_password;
+} nut_client_t;
+
+// Handles one NUT protocol command line and modifies it. Returns false if the connection must be closed.
+bool nut_handle_command(nut_client_t* client, char* line);
 
 #endif // NUT_HANDLER_H
