@@ -13,6 +13,8 @@
 #include <stdatomic.h>
 #include <pthread.h>
 
+#define SIGNAL_FILE "lb_timestamp"
+
 static const nut_ups_variable_t status_ol = { "ups.status", NUT_VAR_TYPE_STRING, "OL" };
 static const nut_ups_variable_t status_oblb = { "ups.status", NUT_VAR_TYPE_STRING, "OB LB" };
 
@@ -63,7 +65,7 @@ static void* signal_watcher_thread_fn(void* arg)
         for (char* ptr = event_buf; ptr < event_buf + num_read; )
         {
             struct inotify_event* event = (struct inotify_event*)ptr;
-            if (event->len > 0 && strcmp(event->name, "lb_timestamp") == 0)
+            if (event->len > 0 && strcmp(event->name, SIGNAL_FILE) == 0)
             {
                 last_event = event;
             }
@@ -113,7 +115,7 @@ int signal_watcher_start(nut_ups_t* ups)
 
     // The look comes after the watch, so a signal between the two still gives an event.
     char lb_path[PATH_MAX];
-    snprintf(lb_path, sizeof(lb_path), "%s/lb_timestamp", dir);
+    snprintf(lb_path, sizeof(lb_path), "%s/" SIGNAL_FILE, dir);
     set_low_battery(&watcher, access(lb_path, F_OK) == 0);
 
     pthread_t tid;
