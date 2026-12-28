@@ -11,5 +11,8 @@ cp -a "${SYNOPKG_TEMP_UPGRADE_FOLDER}/key.pem" "${SYNOPKG_PKGDEST}/bin/key.pem"
 
 # Restore configuration and database.
 
+# The file holds the passwords of IPP, and cp -a keeps the mode.
+chmod 600 "${SYNOPKG_TEMP_UPGRADE_FOLDER}/configs/config.js"
+
 cp -a "${SYNOPKG_TEMP_UPGRADE_FOLDER}"/configs/. "${SYNOPKG_PKGDEST}/configs"
 cp -a "${SYNOPKG_TEMP_UPGRADE_FOLDER}"/db/. "${SYNOPKG_PKGDEST}/db"

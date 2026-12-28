@@ -27,7 +27,7 @@ cfg =
 }
 EOF
 
-chmod 644 "${SYNOPKG_PKGDEST}/configs/config.js"
+chmod 600 "${SYNOPKG_PKGDEST}/configs/config.js"
 
 # Write IPP NUT low battery signal script.
 
