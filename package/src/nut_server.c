@@ -176,13 +176,13 @@ static bool is_own_address(struct in_addr address)
     return own;
 }
 
-int nut_server_start(nut_server_t* server)
+void nut_server_start(nut_server_t* server)
 {
     int sock = socket(AF_INET, SOCK_STREAM, 0);
     if (sock < 0)
     {
         perror("socket");
-        return -1;
+        return;
     }
 
     int opt = 1;
@@ -190,21 +190,21 @@ int nut_server_start(nut_server_t* server)
     {
         perror("setsockopt");
         close(sock);
-        return -1;
+        return;
     }
 
     if (bind(sock, (const struct sockaddr*)&server->addr, sizeof(server->addr)) < 0)
     {
         perror("bind");
         close(sock);
-        return -1;
+        return;
     }
 
     if (listen(sock, 16) < 0)
     {
         perror("listen");
         close(sock);
-        return -1;
+        return;
     }
 
     pthread_attr_t attr;
@@ -212,7 +212,7 @@ int nut_server_start(nut_server_t* server)
     {
         perror("pthread_attr_init");
         close(sock);
-        return -1;
+        return;
     }
 
     if (pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED) != 0)
@@ -220,7 +220,7 @@ int nut_server_start(nut_server_t* server)
         perror("pthread_attr_setdetachstate");
         pthread_attr_destroy(&attr);
         close(sock);
-        return -1;
+        return;
     }
 
     while (1)

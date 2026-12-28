@@ -37,7 +37,7 @@ typedef struct nut_server {
 // Create a new nut_server_t instance with the given address and array of UPS devices.
 nut_server_t* nut_server_create(const struct sockaddr_in* addr, const nut_ups_t* const* ups_devices, size_t ups_devices_count);
 
-// Runs the server. Returns only after an error, with a nonzero value.
-int nut_server_start(nut_server_t* server);
+// Runs the server. Returns only after an error.
+void nut_server_start(nut_server_t* server);
 
 #endif // NUT_SERVER_H
