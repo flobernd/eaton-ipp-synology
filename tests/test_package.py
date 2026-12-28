@@ -1,3 +1,4 @@
+import configparser
 import os
 import pathlib
 import shutil
@@ -9,6 +10,8 @@ from support import ProxyTest, add_program, wait_for
 
 PACKAGE = pathlib.Path("/src/package")
 SCRIPTS = PACKAGE / "scripts"
+PROXY_UNIT = PACKAGE / "conf/systemd/pkguser-ipp-nut.service"
+TARGET = pathlib.Path("/var/packages/eaton-ipp/target")
 DSM_PROGRAMS = pathlib.Path("/usr/syno/bin")
 
 
@@ -161,7 +164,14 @@ class StartTest(unittest.TestCase):
 
 class ShutdownTest(ProxyTest):
     def test_the_action_script_shuts_a_nut_client_down(self):
-        unpack_package(self.folder)
+        self.addCleanup(shutil.rmtree, TARGET)
+        unpack_package(TARGET)
+
+        unit = configparser.ConfigParser()
+        unit.read_string(PROXY_UNIT.read_text())
+        # systemd starts a unit without WorkingDirectory= in the home folder of the package user. The folder of the test
+        # stands in for that one.
+        self.folder = pathlib.Path(unit.get("Service", "WorkingDirectory", fallback=self.folder))
         self.start_listening_proxy()
 
         client_folder = pathlib.Path(self.enterContext(tempfile.TemporaryDirectory()))
@@ -189,5 +199,5 @@ class ShutdownTest(ProxyTest):
 
         wait_for(lambda: "[OL]" in log.read_text(), "upsmon to read the status")
         self.assertFalse(marker.exists())
-        run_action(self.folder, "shutdown")
+        run_action(TARGET, "shutdown")
         wait_for(marker.exists, "the shutdown command")
