@@ -56,17 +56,20 @@ case $1 in
     status)
         # https://help.synology.com/developer-guide/synology_package/scripts.html#start-stop-status
 
-        status=$(/usr/syno/bin/synosystemctl get-active-status "${service_name}") || exit 4
-        case "${status}" in
-            active)
-                exit 0 # package is running
-                ;;
-            inactive)
-                exit 3 # package is not running
-                ;;
-            *)
-                exit 4 # package status is unknown
-                ;;
-        esac
+        for unit in "${service_name}" "${service_name_nut}"; do
+            status=$(/usr/syno/bin/synosystemctl get-active-status "${unit}") || exit 4
+            case "${status}" in
+                active)
+                    ;;
+                inactive)
+                    exit 3 # package is not running
+                    ;;
+                *)
+                    exit 4 # package status is unknown
+                    ;;
+            esac
+        done
+
+        exit 0 # package is running
     ;;
 esac

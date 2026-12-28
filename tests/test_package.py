@@ -91,3 +91,13 @@ class StartTest(unittest.TestCase):
         calls = self.record.read_text().splitlines()
         self.assertIn("start pkguser-ipp.service", calls)
         self.assertIn("start pkguser-ipp-nut.service", calls)
+
+    def test_the_status_shows_a_dead_proxy(self):
+        self.add_dsm_program("synosystemctl", "echo active")
+        run_script("start-stop-status", self.folder, "status")
+
+        self.add_dsm_program(
+            "synosystemctl",
+            'case "$2" in pkguser-ipp-nut.service) echo failed ;; *) echo active ;; esac',
+        )
+        self.assertGreater(run_script("start-stop-status", self.folder, "status", check=False), 0)
