@@ -40,6 +40,15 @@ if [[ "$force_build" == "true" || -z "$(docker images -q "$image_name")" ]]; the
         "$script_dir"
 fi
 
+# With stdin at '/dev/null', a start with '--interactive' prints nothing from a container that was
+# created with a terminal.
+create_options=()
+start_options=(--attach)
+if [[ -t 0 ]]; then
+    create_options+=(--interactive --tty)
+    start_options+=(--interactive)
+fi
+
 # A checkout that moved to another toolkit version names another image. Its kept container would
 # still build with the old toolkit.
 container_image=$(docker container inspect --format '{{.Config.Image}}' "$container_name" 2> /dev/null || true)
@@ -48,7 +57,7 @@ if $force_build || $force_recreate || [[ "$container_image" != "$image_name" ]];
 
     # The toolkit mounts file systems, which Docker's default AppArmor profile denies even with
     # 'CAP_SYS_ADMIN'.
-    docker container create --interactive --tty --name "$container_name" \
+    docker container create "${create_options[@]}" --name "$container_name" \
         -v "$source_dir:/toolkit/sources/$package_name" \
         -v "$script_dir/packages:/toolkit/packages" \
         --cap-add=CAP_SYS_ADMIN \
@@ -58,4 +67,4 @@ if $force_build || $force_recreate || [[ "$container_image" != "$image_name" ]];
 fi
 
 docker container stop "$container_name"
-docker container start --attach --interactive "$container_name"
+docker container start "${start_options[@]}" "$container_name"
