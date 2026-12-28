@@ -3,7 +3,7 @@
 
 #include <stdbool.h>
 
-// Name of the file that the shutdown script of IPP writes, relative to the working directory.
+// Name of the file that 'bin/action.sh' creates at a shutdown, relative to the working directory.
 #define LOW_BATTERY_FILE "lb_timestamp"
 
 typedef struct nut_client
