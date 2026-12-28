@@ -21,8 +21,6 @@
 static const nut_ups_variable_t ups_vars[] = 
 {
     { "battery.charge"        , NUT_VAR_TYPE_NUMBER, "100.00" },
-    { "battery.runtime"       , NUT_VAR_TYPE_NUMBER, "600.00" },
-    { "battery.runtimelow"    , NUT_VAR_TYPE_NUMBER,  "60.00" },
     { "battery.voltage"       , NUT_VAR_TYPE_NUMBER,  "52.00" },
     { "device.mfr"            , NUT_VAR_TYPE_STRING, "EATON"  },
     { "device.model"          , NUT_VAR_TYPE_STRING, "Eaton Intelligent Power Protector Relay" },
