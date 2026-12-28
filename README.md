@@ -200,10 +200,11 @@ With the Eaton IPP UPS proxy, the standard automatic reboot behavior of DSM does
 the way into safe mode, so nothing tells DSM that the power is back. The UPS therefore has to cut the power of the NAS
 once: **configure the UPS to briefly cut the power and reboot itself after power is restored (forced reboot)**.
 
-## IPP 1.75 for DSM 7.0 and 7.1
+## IPP 1.75
 
 The branch [`1.75`](https://github.com/flobernd/eaton-ipp-synology/tree/1.75) of this repository holds the package with
-IPP 1.75 for DSM 7.0 and 7.1.
+IPP 1.75. Use it for a NAS with DSM 7.0 or 7.1. You also need it for a UPS with an older network card such as the
+Network-MS, on DSM 7.0 or later.
 
 IPP 1.75 has the vulnerabilities CVE-2026-22615 to CVE-2026-22619, which affect each version below 2.0.
 
