@@ -3,13 +3,8 @@
 # The toolkit sources this script inside the condition of an 'if', where bash ignores 'set -e', so
 # each step has to end the script itself.
 
-(
-	cd package/src || exit 1
-	mkdir -p build || exit 1
-	cmake -DCMAKE_BUILD_TYPE=Release -S . -B build || exit 1
-	cd build || exit 1
-	make || exit 1
-) || exit 1
+cmake -DCMAKE_BUILD_TYPE=Release -S package/src -B package/src/build || exit 1
+cmake --build package/src/build || exit 1
 
 cd package || exit 1
 
