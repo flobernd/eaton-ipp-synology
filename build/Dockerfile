@@ -49,11 +49,7 @@ RUN set -eux; \
     apt-get clean; \
     rm -rf /var/lib/apt/lists/*;
 
-COPY docker-entrypoint.sh /usr/local/bin/
-
-# Entrypoint config
+# 'build.sh' runs the entrypoint of the mounted checkout, which calls the toolkit from this
+# directory.
 
 WORKDIR /toolkit/pkgscripts-ng
-ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
-
-CMD [""]

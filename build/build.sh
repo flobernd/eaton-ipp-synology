@@ -13,8 +13,11 @@ toolkit_ver=$(sed -n 's/^all="\(.*\)"$/\1/p' "$source_dir/SynoBuildConf/depends"
 platform="epyc7002"
 package_name="eaton-ipp-synology"
 
-image_name="flobernd/dsm-builder-$platform-$toolkit_ver:latest"
-container_name="dsm-builder-eaton-ipp"
+image_name="eaton-ipp-synology-builder:$toolkit_ver-$platform"
+
+# The container keeps the deployed toolkit and the mounts of its checkout, so each checkout gets a
+# container of its own.
+container_name="eaton-ipp-synology-builder-$(printf '%s' "$source_dir" | sha256sum | head -c 12)"
 
 force_build=false
 force_recreate=false
@@ -37,26 +40,22 @@ if [[ "$force_build" == "true" || -z "$(docker images -q "$image_name")" ]]; the
         "$script_dir"
 fi
 
-if $force_recreate; then
-    docker container rm -f "$container_name"
+# A checkout that moved to another toolkit version names another image. Its kept container would
+# still build with the old toolkit.
+container_image=$(docker container inspect --format '{{.Config.Image}}' "$container_name" 2> /dev/null || true)
+if $force_build || $force_recreate || [[ "$container_image" != "$image_name" ]]; then
+    docker container rm --force "$container_name"
+
+    # The toolkit mounts file systems, which Docker's default AppArmor profile denies even with
+    # 'CAP_SYS_ADMIN'.
+    docker container create --interactive --tty --name "$container_name" \
+        -v "$source_dir:/toolkit/sources/$package_name" \
+        -v "$script_dir/packages:/toolkit/packages" \
+        --cap-add=CAP_SYS_ADMIN \
+        --security-opt apparmor=unconfined \
+        "$image_name" \
+        "/toolkit/sources/$package_name/build/docker-entrypoint.sh" "$package_name"
 fi
 
-if docker ps -a --format '{{.Names}}' | grep -wq "$container_name"; then
-
-    if [ "$(docker inspect -f '{{.State.Running}}' "$container_name")" = "true" ]; then
-        docker stop "$container_name"
-    fi
-
-    docker start -ai "$container_name"
-    exit
-fi
-
-# The toolkit mounts file systems, which Docker's default AppArmor profile denies even with
-# 'CAP_SYS_ADMIN'.
-docker run -it --name "$container_name" \
-    -v "$source_dir:/toolkit/sources/$package_name" \
-    -v "$script_dir/packages:/toolkit/packages" \
-    --cap-add=CAP_SYS_ADMIN \
-    --security-opt apparmor=unconfined \
-    "$image_name" \
-    "$package_name"
+docker container stop "$container_name"
+docker container start --attach --interactive "$container_name"
