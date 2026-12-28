@@ -3,5 +3,9 @@ Description=Eaton Intelligent Power Protector
 
 [Service]
 Type=simple
-ExecStart=/var/packages/eaton-ipp/target/mc2 -start
+WorkingDirectory=/var/packages/eaton-ipp/target
+Environment=LANG=en_US.utf8
+Environment=LD_LIBRARY_PATH=/var/packages/eaton-ipp/target/lib
+UMask=0077
+ExecStart=/var/packages/eaton-ipp/target/light -start
 Restart=on-failure

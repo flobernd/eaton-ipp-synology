@@ -9,12 +9,8 @@ set -e
 cp -a "${SYNOPKG_TEMP_UPGRADE_FOLDER}/cert.pem" "${SYNOPKG_PKGDEST}/bin/cert.pem"
 cp -a "${SYNOPKG_TEMP_UPGRADE_FOLDER}/key.pem" "${SYNOPKG_PKGDEST}/bin/key.pem"
 
-# Restore configuration and database.
+# Restore the state of IPP.
 
-# The copy below would replace the signal script that postinst wrote with the saved one.
-rm -f "${SYNOPKG_TEMP_UPGRADE_FOLDER}/configs/actions/signal_lb.sh"
-# The file holds the passwords of IPP, and cp -a keeps the mode.
-chmod 600 "${SYNOPKG_TEMP_UPGRADE_FOLDER}/configs/config.js"
-
-cp -a "${SYNOPKG_TEMP_UPGRADE_FOLDER}"/configs/. "${SYNOPKG_PKGDEST}/configs"
-cp -a "${SYNOPKG_TEMP_UPGRADE_FOLDER}"/db/. "${SYNOPKG_PKGDEST}/db"
+if [[ -d "${SYNOPKG_TEMP_UPGRADE_FOLDER}/data" ]]; then
+    cp -a "${SYNOPKG_TEMP_UPGRADE_FOLDER}/data" "${SYNOPKG_PKGDEST}"
+fi

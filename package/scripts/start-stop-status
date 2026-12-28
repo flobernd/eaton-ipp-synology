@@ -4,30 +4,19 @@ set -o pipefail
 set -o nounset
 set -e
 
-check_ipp_shutdown_config() {
-    local file="${SYNOPKG_PKGDEST}/configs/config.js"
-    local expected_type="script"
-    local expected_script="${SYNOPKG_PKGDEST}/configs/actions/signal_lb.sh"
-
-    local type script
-
-    [[ -e "$file" ]] || return 1
-
-    # Strip the first line ('cfg =') and parse the rest as JSON.
-    type=$(tail -n +2 "$file" | jq -r '.shutdownSettings.shutdownType // empty')
-    script=$(tail -n +2 "$file" | jq -r '.shutdownSettings.shutdownScript // empty')
-
-    if [[ "$type" != "${expected_type}" ]] || \
-       [[ "$script" != "${expected_script}" ]]; then
-        return 1
-    fi
-
-    return 0
+warn() {
+    # The units start without the notification as well.
+    /usr/syno/bin/synodsmnotify \
+        -c "com.eaton.IPP" \
+        -l warn \
+        @administrators \
+        "eaton-ipp:app:title" \
+        "eaton-ipp:app:text" \
+        "$1" || true
 }
 
 # TODO: Implement simple service process that manages all sub-processes.
-service_name="pkguser-ipp.service"
-service_name_nut="pkguser-ipp-nut.service"
+units=(pkguser-ipp.service pkguser-ipp-nut.service)
 
 case $1 in
     start)
@@ -35,28 +24,29 @@ case $1 in
         # proxy reports it.
         rm -f "${SYNOPKG_PKGDEST}/lb_timestamp"
 
-        if ! check_ipp_shutdown_config; then
-            # The units start without the notification as well.
-            /usr/syno/bin/synodsmnotify \
-                -c "com.eaton.IPP" \
-                -l warn \
-                @administrators \
-                "eaton-ipp:app:title" \
-                "eaton-ipp:app:text" \
-                "Incorrect shutdown configuration. Automatic shutdown will NOT work! Please visit 'https://github.com/flobernd/eaton-ipp-synology' for detailed instructions" || true
+        # IPP writes a setting only while it differs from its default. A missing power source means
+        # that none is set, and a missing shutdown type means 'shutdown'.
+        config="${SYNOPKG_PKGDEST}/data/config.json"
+        if [[ -z "$(jq -r '.protection.powerSource // empty' "$config")" ]]; then
+            warn "The NAS is not protected. Please set up the UPS in Eaton IPP."
+        fi
+        if [[ "$(jq -r '.protection.shutdownType // empty' "$config")" == "none" ]]; then
+            warn "The shutdown type in Eaton IPP is 'none'. IPP will not shut the NAS down, and the UPS cuts the power while the NAS runs."
         fi
 
-        /usr/syno/bin/synosystemctl start "${service_name}"
-        /usr/syno/bin/synosystemctl start "${service_name_nut}"
+        for unit in "${units[@]}"; do
+            /usr/syno/bin/synosystemctl start "${unit}"
+        done
     ;;
     stop)
-        /usr/syno/bin/synosystemctl stop "${service_name}"
-        /usr/syno/bin/synosystemctl stop "${service_name_nut}"
+        for unit in "${units[@]}"; do
+            /usr/syno/bin/synosystemctl stop "${unit}"
+        done
     ;;
     status)
         # https://help.synology.com/developer-guide/synology_package/scripts.html#start-stop-status
 
-        for unit in "${service_name}" "${service_name_nut}"; do
+        for unit in "${units[@]}"; do
             status=$(/usr/syno/bin/synosystemctl get-active-status "${unit}") || exit 4
             case "${status}" in
                 active)

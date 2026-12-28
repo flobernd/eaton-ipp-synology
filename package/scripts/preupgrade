@@ -9,7 +9,9 @@ set -e
 cp -a "${SYNOPKG_PKGDEST}/bin/cert.pem" "${SYNOPKG_TEMP_UPGRADE_FOLDER}"
 cp -a "${SYNOPKG_PKGDEST}/bin/key.pem" "${SYNOPKG_TEMP_UPGRADE_FOLDER}"
 
-# Preserve configuration and database.
+# Preserve the state of IPP.
 
-cp -a "${SYNOPKG_PKGDEST}/configs" "${SYNOPKG_TEMP_UPGRADE_FOLDER}"
-cp -a "${SYNOPKG_PKGDEST}/db" "${SYNOPKG_TEMP_UPGRADE_FOLDER}"
+# An installation of IPP 1.75 has no such folder.
+if [[ -d "${SYNOPKG_PKGDEST}/data" ]]; then
+    cp -a "${SYNOPKG_PKGDEST}/data" "${SYNOPKG_TEMP_UPGRADE_FOLDER}"
+fi
