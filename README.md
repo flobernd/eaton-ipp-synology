@@ -209,4 +209,4 @@ Eaton® Intelligent Power® Protector is licensed under its respective license.
 [issues-shield]: https://img.shields.io/github/issues/flobernd/eaton-ipp-synology.svg?style=flat-square
 [issues-url]: https://github.com/flobernd/eaton-ipp-synology/issues
 [license-shield]: https://img.shields.io/github/license/flobernd/eaton-ipp-synology.svg?style=flat-square
-[license-url]: https://github.com/flobernd/eaton-ipp-synology/blob/master/LICENSE.txt
+[license-url]: https://github.com/flobernd/eaton-ipp-synology/blob/master/LICENSE
