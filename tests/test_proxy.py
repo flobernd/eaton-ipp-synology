@@ -76,6 +76,16 @@ class PeerTest(ProxyTest):
 
 
 class SignalTest(ProxyTest):
+    def test_a_signal_survives_a_restart(self):
+        proxy = self.start_listening_proxy()
+        client = self.client()
+        self.signal_file.touch()
+        wait_for(lambda: client.ask(STATUS) == LOW_BATTERY, "the status of the low battery")
+
+        self.stop_proxy(proxy)
+        self.start_listening_proxy()
+        self.assertEqual(self.client().ask(STATUS), LOW_BATTERY)
+
     def test_a_folder_that_cannot_be_watched_ends_the_proxy(self):
         # The user can enter the folder and run the proxy, but the kernel grants a watch on a readable folder alone.
         self.folder.chmod(0o711)

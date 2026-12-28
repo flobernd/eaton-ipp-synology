@@ -1,6 +1,7 @@
 #include "watcher.h"
 #include "nut_server.h"
 
+#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -19,7 +20,22 @@ typedef struct
 {
     nut_ups_t* ups;
     int inotify_fd;
+    bool low_battery;
 } watcher_t;
+
+static void set_low_battery(watcher_t* watcher, bool low_battery)
+{
+    // The signal script creates the file and then writes to it, so one signal gives several events.
+    if (watcher->low_battery == low_battery)
+    {
+        return;
+    }
+
+    const nut_ups_variable_t* status = low_battery ? &status_oblb : &status_ol;
+    kv_store_set(watcher->ups->ups_variables, status->name, status);
+    watcher->low_battery = low_battery;
+    fprintf(stderr, "Changed ups.status to \"%s\"\n", status->value);
+}
 
 static void* signal_watcher_thread_fn(void* arg)
 {
@@ -63,8 +79,7 @@ static void* signal_watcher_thread_fn(void* arg)
 
         if (last_event)
         {
-            const nut_ups_variable_t* status = (last_event->mask & IN_DELETE) ? &status_ol : &status_oblb;
-            kv_store_set(watcher->ups->ups_variables, "ups.status", status);
+            set_low_battery(watcher, !(last_event->mask & IN_DELETE));
         }
     }
 }
@@ -83,17 +98,6 @@ int signal_watcher_start(nut_ups_t* ups)
 
     char* dir = dirname(buf);
 
-    // Delete existing 'lb_timestamp' file on startup to ensure we start in "OL" state.
-    char lb_path[PATH_MAX];
-    snprintf(lb_path, sizeof(lb_path), "%s/lb_timestamp", dir);
-    if (access(lb_path, F_OK) == 0)
-    {
-        if (remove(lb_path) != 0)
-        {
-            perror("remove(lb_timestamp)");
-        }
-    }
-
     int inotify_fd = inotify_init();
     if (inotify_fd < 0)
     {
@@ -108,10 +112,15 @@ int signal_watcher_start(nut_ups_t* ups)
         return -1;
     }
 
-    // The thread uses it until the process ends.
+    // The thread alone uses it once pthread_create ran.
     static watcher_t watcher;
     watcher.ups = ups;
     watcher.inotify_fd = inotify_fd;
+
+    // The look comes after the watch, so a signal between the two still gives an event.
+    char lb_path[PATH_MAX];
+    snprintf(lb_path, sizeof(lb_path), "%s/lb_timestamp", dir);
+    set_low_battery(&watcher, access(lb_path, F_OK) == 0);
 
     pthread_t tid;
     int error = pthread_create(&tid, NULL, signal_watcher_thread_fn, &watcher);
