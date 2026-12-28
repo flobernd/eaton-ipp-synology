@@ -7,7 +7,7 @@
   (async () => {
     const login = await fetch("/webman/login.cgi").then((r) => r.json()).catch(() => ({}));
     const token = login.SynoToken || "";
-    const answer = await fetch("open.cgi?SynoToken=" + encodeURIComponent(token), { method: "POST", headers: { "X-SYNO-TOKEN": token } });
+    const answer = await fetch("open.cgi", { method: "POST", headers: { "X-SYNO-TOKEN": token } });
     if (answer.ok) location.replace(`https://${location.hostname}:4680/key#${(await answer.text()).trim()}`);
     else document.getElementById("text").textContent = "Please sign in to DSM as an administrator, then reload this page.";
   })();
