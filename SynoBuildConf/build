@@ -6,6 +6,14 @@
 cmake -DCMAKE_BUILD_TYPE=Release -S package/src -B package/src/build || exit 1
 cmake --build package/src/build || exit 1
 
+mkdir package/libusb || exit 1
+tar -xjf package/libusb.tar.bz2 -C package/libusb --strip-components=1 || exit 1
+
+# CMake takes the native compiler for the proxy, and libusb gets the same one. The toolkit sets 'CC'
+# to its cross compiler and does not export it, so 'configure' would not see a new value from a line
+# of its own.
+(cd package/libusb && CC=gcc ./configure --disable-udev --disable-static && make) || exit 1
+
 cd package || exit 1
 
 # The toolkit sets 'MakeClean'.
