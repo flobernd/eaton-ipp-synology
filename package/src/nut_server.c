@@ -90,11 +90,12 @@ static void* nut_server_connection(void* arg)
 
     char buf[BUF_SIZE_READ];
     size_t buf_len = 0;
+    // The context keeps pointers into the line across commands, so the buffer lives as long as the connection.
+    char line[BUF_SIZE_READ];
 
     while (1)
     {
-        char* line;
-        ssize_t n = nut_proto_readline(client_fd, buf, BUF_SIZE_READ, &buf_len, &line);
+        ssize_t n = nut_proto_readline(client_fd, buf, BUF_SIZE_READ, &buf_len, line);
 
         if (n == 0)
         {
