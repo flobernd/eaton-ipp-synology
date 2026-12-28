@@ -20,7 +20,9 @@ if [[ -n "$not_executable" ]]; then
 fi
 
 # The ID names the image, so two runs with different Dockerfiles do not take each other's image.
-image=$(docker build --quiet - < "$root/tests/Dockerfile")
+# A provenance attestation gives each build an ID of its own, so each run would leave an untagged
+# image behind.
+image=$(docker build --quiet --provenance=false - < "$root/tests/Dockerfile")
 
 # Each container has a loopback interface of its own, so two runs do not meet on the fixed port of
 # the proxy. The capabilities let a test create further network namespaces.
