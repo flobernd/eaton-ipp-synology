@@ -33,7 +33,7 @@ KEY_PAGE = """<!doctype html>
 </script>
 """ % OPEN_FROM_DSM
 
-# The time of the end of each session, on the monotonic clock.
+# The address of the browser and the time of the end of each session, on the monotonic clock.
 sessions = {}
 
 
@@ -52,22 +52,27 @@ def take(key):
     return age < KEY_LIFETIME
 
 
-def new_session():
-    """Returns the value of a new session, and drops the ended ones."""
+def new_session(address):
+    """Returns the value of a new session for the address, and drops the ended ones."""
     now = time.monotonic()
-    for session, end in list(sessions.items()):
+    for session, (_, end) in list(sessions.items()):
         if end < now:
             # The thread of another request can drop the same session.
             sessions.pop(session, None)
     session = secrets.token_hex(32)
-    sessions[session] = now + SESSION_LIFETIME
+    sessions[session] = (address, now + SESSION_LIFETIME)
     return session
 
 
-def has_session(cookies):
-    """Returns whether the header Cookie names a session that has not ended."""
+def has_session(cookies, address):
+    """Returns whether the header Cookie names a session of the address that has not ended."""
     match = re.search(r"(?:^|; *)ipp_session=([0-9a-f]{64})(?:;|$)", cookies)
-    return bool(match) and sessions.get(match[1], 0) > time.monotonic()
+    if not match:
+        return False
+    # The browser sends the cookie to each HTTPS service under the host name of the NAS, because the port does not count
+    # there. The server of such a service could use it from its own address.
+    owner, end = sessions.get(match[1], (None, 0))
+    return owner == address and end > time.monotonic()
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -96,12 +101,12 @@ class Handler(BaseHTTPRequestHandler):
     def open_session(self):
         # The client has no session yet, so it does not choose how much the program reads.
         if self.headers.get("Content-Length") == "64" and take(self.rfile.read(64).decode("latin-1")):
-            self.answer(200, "ok", cookie=new_session())
+            self.answer(200, "ok", cookie=new_session(self.client_address[0]))
         else:
             self.answer(403, "Refused.")
 
     def pass_on(self):
-        if not has_session(self.headers.get("Cookie", "")):
+        if not has_session(self.headers.get("Cookie", ""), self.client_address[0]):
             self.answer(403, OPEN_FROM_DSM)
             return
         body = self.rfile.read(int(self.headers.get("Content-Length", 0)))

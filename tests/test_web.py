@@ -122,11 +122,13 @@ class WebTest(unittest.TestCase):
             return False
         return True
 
-    def request(self, method, path, body=None, cookie=None, origin=ORIGIN):
+    def request(self, method, path, body=None, cookie=None, origin=ORIGIN, client="127.0.0.1"):
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
         context.check_hostname = False
         context.verify_mode = ssl.CERT_NONE
-        connection = http.client.HTTPSConnection("127.0.0.1", PORT, context=context, timeout=10)
+        connection = http.client.HTTPSConnection(
+            "127.0.0.1", PORT, context=context, timeout=10, source_address=(client, 0)
+        )
         self.addCleanup(connection.close)
         headers = {}
         if method == "POST":
@@ -166,6 +168,11 @@ class WebTest(unittest.TestCase):
 
         key = write_key(0)
         self.assertEqual(self.request("GET", "/", cookie=f"ipp_session={key}").status, 403)
+
+    def test_a_session_works_from_its_own_address_alone(self):
+        cookie = self.new_session(write_key(0))
+        self.assertEqual(self.request("GET", "/", cookie=cookie, client="127.0.0.2").status, 403)
+        self.assertEqual(self.ipp_requests, [])
 
     def test_a_key_works_once_and_for_one_minute(self):
         key = write_key(50)
