@@ -30,7 +30,7 @@ case $1 in
         if [[ -z "$(jq -r '.protection.powerSource // empty' "$config")" ]]; then
             warn "The NAS is not protected. Please set up the UPS in Eaton IPP."
         fi
-        if [[ "$(jq -r '.protection.shutdownType // empty' "$config")" == "none" ]]; then
+        if [[ "$(jq -r '.protection.shutdownType' "$config")" == "none" ]]; then
             warn "The shutdown type in Eaton IPP is 'none'. IPP will not shut the NAS down, and the UPS cuts the power while the NAS runs."
         fi
 
