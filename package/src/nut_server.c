@@ -134,11 +134,6 @@ static void* nut_server_connection(void* arg)
 
 nut_server_t* nut_server_create(const struct sockaddr_in* addr, const nut_ups_t* const* ups_devices, size_t ups_devices_count)
 {
-    if (!addr || !ups_devices || ups_devices_count == 0)
-    {
-        return NULL;
-    }
-
     nut_server_t* server = malloc(sizeof(nut_server_t));
     if (!server)
     {
