@@ -91,9 +91,13 @@ Two options replace them:
 
 The package is for x86_64 models with DSM 7.2 or later.
 
-The package works with a UPS that has a network card. It cannot use a UPS that is connected by USB, because each USB
-device belongs to root on DSM and the user account of the package has no right to write to it. For such a UPS, you do
-not need the package. Select the UPS type for USB in the UPS settings of DSM instead.
+The package works with a UPS with one of Eaton's gigabit network cards (Network-M2 or Network-M3). IPP 2.0 reaches the
+card over MQTT (TCP port 8883 of the card), and for an older card such as the Network-MS, you need the package with
+IPP 1.75 on the branch [`1.75`](https://github.com/flobernd/eaton-ipp-synology/tree/1.75).
+
+The package cannot use a UPS that is connected by USB, because each USB device belongs to root on DSM and the user
+account of the package has no right to write to it. For such a UPS, you do not need the package. Select the UPS type for
+USB in the UPS settings of DSM instead.
 
 The package contains a NUT proxy, which passes the shutdown signal of IPP to the UPS monitoring of DSM. The proxy needs
 the TCP port 3493 free and accepts connections from the NAS itself alone. The package also needs the TCP port 4680 free,
