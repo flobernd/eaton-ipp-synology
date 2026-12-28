@@ -29,4 +29,5 @@ docker run --rm --network none --cap-add NET_ADMIN --cap-add SYS_ADMIN \
     sh -euc '
         cmake -DCMAKE_BUILD_TYPE=Release -S /src/package/src -B /tmp/build
         cmake --build /tmp/build
+        python3 -m unittest discover --verbose
     '

@@ -18,6 +18,11 @@ typedef struct nut_command_entry
 // Returns NUT_CMD_HANDLED, NUT_CMD_UNHANDLED, or < 0 on error.
 static int dispatch(nut_client_context_t* context, int argc, char** argv, const nut_command_entry_t* command_table, size_t count)
 {
+    if (argc == 0)
+    {
+        return NUT_CMD_UNHANDLED;
+    }
+
     const char *cmd = argv[0];
 
     for (size_t i = 0; i < count; ++i)
