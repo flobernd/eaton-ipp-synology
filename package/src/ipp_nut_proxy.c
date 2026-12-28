@@ -3,8 +3,6 @@
 #include "nut_handler.h"
 
 #include <arpa/inet.h>
-#include <libgen.h>
-#include <limits.h>
 #include <netinet/in.h>
 #include <pthread.h>
 #include <signal.h>
@@ -61,28 +59,6 @@ static void* serve_client(void* arg)
     return NULL;
 }
 
-// LOW_BATTERY_FILE is a relative path, and the shutdown script of IPP writes the file into the folder of the
-// executable.
-static int enter_own_folder(void)
-{
-    char exe[PATH_MAX];
-    ssize_t len = readlink("/proc/self/exe", exe, sizeof(exe) - 1);
-    if (len < 0)
-    {
-        perror("readlink");
-        return -1;
-    }
-
-    exe[len] = '\0';
-    if (chdir(dirname(exe)) != 0)
-    {
-        perror("chdir");
-        return -1;
-    }
-
-    return 0;
-}
-
 // The kernel binds an address of this host alone. A comparison of the two ends of the connection would refuse DSM,
 // which connects to a second address of a network port from the first address of that port. When no socket is left,
 // the bind fails too, and the proxy refuses the peer.
@@ -101,11 +77,6 @@ int main(void)
     // SIGPIPE commonly happens when writing to a client socket after the client already
     // disconnected. We gracefully handle this case by checking the return value.
     signal(SIGPIPE, SIG_IGN);
-
-    if (enter_own_folder() != 0)
-    {
-        return 1;
-    }
 
     int sock = socket(AF_INET, SOCK_STREAM, 0);
     if (sock < 0)
