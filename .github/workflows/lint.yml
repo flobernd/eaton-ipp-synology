@@ -38,6 +38,7 @@ jobs:
           reporter: github-pr-check
           filter_mode: nofilter
           reviewdog_flags: '-fail-level=any'
+          check_all_files_with_shebangs: true
 
   markdownlint:
     name: MarkdownLint
