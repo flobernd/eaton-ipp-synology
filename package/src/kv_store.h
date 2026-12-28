@@ -6,7 +6,7 @@
 typedef struct kv_store_pair
 {
     const char* key;
-    const char* value;
+    const void* value;
 } kv_store_pair_t;
 
 // Opaque struct for thread-safe tagged key-value store.

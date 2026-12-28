@@ -163,7 +163,7 @@ static int print_ups(const kv_store_pair_t* pair, void* user_data)
     iter_result_arg_t* result_arg = (iter_result_arg_t*)user_data;
     const nut_client_context_t* context = (const nut_client_context_t*)result_arg->user_data;
 
-    const nut_ups_t* ups = (const nut_ups_t*)pair->value;
+    const nut_ups_t* ups = pair->value;
 
     int ret = nut_proto_writelinef(context->client_fd, "UPS %s \"%s\"", ups->name, ups->description);
     if (ret <= 0)
@@ -208,7 +208,7 @@ static int print_var(const kv_store_pair_t* pair, void* user_data)
     const nut_client_context_t* context = args->context;
     const char* ups_name = args->ups_name;
 
-    const nut_ups_variable_t* var = (const nut_ups_variable_t*)pair->value;
+    const nut_ups_variable_t* var = pair->value;
 
     int ret;
     if (var->type == NUT_VAR_TYPE_STRING)
