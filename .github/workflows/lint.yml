@@ -84,3 +84,14 @@ jobs:
           reporter: github-pr-check
           filter_mode: nofilter
           reviewdog_flags: '-fail-level=any'
+
+  tests:
+    name: Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Test
+        run: bash tests/run.sh
