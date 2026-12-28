@@ -69,6 +69,7 @@ static int handle_starttls(nut_client_context_t* context, int argc, char** argv)
     return NUT_CMD_HANDLED;
 }
 
+// The proxy accepts each user name and each password. DSM sends 'monuser' and 'secret'.
 static int handle_username(nut_client_context_t* context, int argc, char** argv)
 {
     int ret;

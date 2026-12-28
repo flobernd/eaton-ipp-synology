@@ -132,11 +132,9 @@ static void* nut_server_connection(void* arg)
     return NULL;
 }
 
-nut_server_t* nut_server_create(const struct sockaddr_in* addr, const nut_ups_t* const* ups_devices, size_t ups_devices_count, const char* username, const char* password)
+nut_server_t* nut_server_create(const struct sockaddr_in* addr, const nut_ups_t* const* ups_devices, size_t ups_devices_count)
 {
-    // For simplicity, we only support a single admin user.
-
-    if (!addr || !ups_devices || ups_devices_count == 0 || !username || !password)
+    if (!addr || !ups_devices || ups_devices_count == 0)
     {
         return NULL;
     }
@@ -155,9 +153,6 @@ nut_server_t* nut_server_create(const struct sockaddr_in* addr, const nut_ups_t*
         free(server);
         return NULL;
     }
-
-    server->admin_username = strdup(username);
-    server->admin_password = strdup(password);
 
     for (size_t i = 0; i < ups_devices_count; ++i)
     {

@@ -68,8 +68,7 @@ int main()
     const nut_ups_t* const ups_devices[] = { ups };
     size_t ups_devices_count = sizeof(ups_devices) / sizeof(ups_devices[0]);
 
-    // Synology expects an admin user named "monuser" with password "secret".
-    nut_server_t* server = nut_server_create(&addr, ups_devices, ups_devices_count, "monuser", "secret");
+    nut_server_t* server = nut_server_create(&addr, ups_devices, ups_devices_count);
     if (!server)
     {
         fprintf(stderr, "Failed to create NUT server.\n");

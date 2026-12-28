@@ -32,12 +32,10 @@ void nut_ups_destroy(nut_ups_t* ups);
 typedef struct nut_server {
     const struct sockaddr_in addr;
     kv_store_t* ups_devices;
-    char* admin_username;
-    char* admin_password;
 } nut_server_t;
 
 // Create a new nut_server_t instance with the given address and array of UPS devices.
-nut_server_t* nut_server_create(const struct sockaddr_in* addr, const nut_ups_t* const* ups_devices, size_t ups_devices_count, const char* admin_username, const char* admin_password);
+nut_server_t* nut_server_create(const struct sockaddr_in* addr, const nut_ups_t* const* ups_devices, size_t ups_devices_count);
 
 // Runs the server. Returns only after an error, with a nonzero value.
 int nut_server_start(nut_server_t* server);
