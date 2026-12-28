@@ -37,13 +37,9 @@ typedef struct nut_server {
 } nut_server_t;
 
 // Create a new nut_server_t instance with the given address and array of UPS devices.
-// nut_server_destroy will automatically destroy all nut_ups_t* passed in ups_devices.
 nut_server_t* nut_server_create(const struct sockaddr_in* addr, const nut_ups_t* const* ups_devices, size_t ups_devices_count, const char* admin_username, const char* admin_password);
 
 // Runs the server. Returns only after an error, with a nonzero value.
 int nut_server_start(nut_server_t* server);
-
-// Frees all resources associated with the server.
-void nut_server_destroy(nut_server_t* server);
 
 #endif // NUT_SERVER_H

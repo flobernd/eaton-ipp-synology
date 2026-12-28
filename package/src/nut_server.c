@@ -168,42 +168,6 @@ nut_server_t* nut_server_create(const struct sockaddr_in* addr, const nut_ups_t*
     return server;
 }
 
-static int destroy_ups(const kv_store_pair_t* pair, void* user_data)
-{
-    (void)user_data;
-
-    nut_ups_t* const ups = (nut_ups_t*)pair->value;
-    nut_ups_destroy(ups);
-    
-    return 0;
-}
-
-void nut_server_destroy(nut_server_t* server)
-{
-    if (!server)
-    {
-        return;
-    }
-
-    if (server->ups_devices)
-    {
-        kv_store_iterate(server->ups_devices, destroy_ups, NULL);
-        kv_store_destroy(server->ups_devices);
-    }
-
-    if (server->admin_username)
-    {
-        free(server->admin_username);
-    }
-
-    if (server->admin_password)
-    {
-        free(server->admin_password);
-    }
-
-    free(server);
-}
-
 // The kernel binds an address of this host alone. A comparison of the two ends of the connection would refuse DSM,
 // which connects to a second address of a network port from the first address of that port. When no socket is left,
 // the bind fails too, and the proxy refuses the peer.
