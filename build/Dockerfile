@@ -14,7 +14,9 @@ ENV PLATFORM=${PLATFORM}
 RUN set -eux; \
     apt-get update; \
     apt-get install -y --no-install-recommends \
+        ca-certificates \
         cifs-utils \
+        curl \
         libcap2-bin \
         python3 \
         python3-pip \

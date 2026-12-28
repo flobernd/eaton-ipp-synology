@@ -59,6 +59,7 @@ if $force_build || $force_recreate || [[ "$container_image" != "$image_name" ]];
     # 'CAP_SYS_ADMIN'.
     docker container create "${create_options[@]}" --name "$container_name" \
         -v "$source_dir:/toolkit/sources/$package_name" \
+        -v "$script_dir/downloads:/toolkit/downloads" \
         -v "$script_dir/packages:/toolkit/packages" \
         --cap-add=CAP_SYS_ADMIN \
         --security-opt apparmor=unconfined \
