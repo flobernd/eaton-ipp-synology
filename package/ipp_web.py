@@ -18,6 +18,8 @@ KEYS = "/var/packages/eaton-ipp/target/keys"
 KEY_LIFETIME = 60
 SESSION_LIFETIME = 8 * 3600
 
+OPEN_FROM_DSM = "Please open Eaton IPP from the main menu of DSM."
+
 # 'ui/index.html' puts the key into the fragment of the address, which the browser sends to no server.
 KEY_PAGE = """<!doctype html>
 <meta charset="UTF-8" />
@@ -26,10 +28,10 @@ KEY_PAGE = """<!doctype html>
 <script>
   fetch("/key", { method: "POST", body: location.hash.slice(1) }).then((answer) => {
     if (answer.ok) location.replace("/");
-    else document.getElementById("text").textContent = "Please open Eaton IPP from the main menu of DSM.";
+    else document.getElementById("text").textContent = "%s";
   });
 </script>
-"""
+""" % OPEN_FROM_DSM
 
 # The time of the end of each session, on the monotonic clock.
 sessions = {}
@@ -100,7 +102,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def pass_on(self):
         if not has_session(self.headers.get("Cookie", "")):
-            self.answer(403, "Please open Eaton IPP from the main menu of DSM.")
+            self.answer(403, OPEN_FROM_DSM)
             return
         body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
         # IPP can take 30 s to answer a command.
