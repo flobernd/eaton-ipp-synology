@@ -4,16 +4,17 @@ set -o pipefail
 set -o nounset
 set -e
 
-# Any x86_64 platform works since the 'eaton-ipp-synology' package targets the whole 
+script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &> /dev/null && pwd)
+source_dir=$(realpath "$script_dir/..")
+
+# Any x86_64 platform works since the 'eaton-ipp-synology' package targets the whole
 # platform-family.
-toolkit_ver="7.2"
+toolkit_ver=$(sed -n 's/^all="\(.*\)"$/\1/p' "$source_dir/SynoBuildConf/depends")
 platform="epyc7002"
 package_name="eaton-ipp-synology"
 
 image_name="flobernd/dsm-builder-$platform-$toolkit_ver:latest"
 container_name="dsm-builder-eaton-ipp"
-
-script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &> /dev/null && pwd)
 
 force_build=false
 force_recreate=false
@@ -28,7 +29,7 @@ for arg in "$@"; do
     fi
 done
 
-if [[ "$force_build" == "true" || -z "$(docker images -q $image_name)" ]]; then
+if [[ "$force_build" == "true" || -z "$(docker images -q "$image_name")" ]]; then
     docker build \
         --build-arg "TOOLKIT_VER=$toolkit_ver" \
         --build-arg "PLATFORM=$platform" \
@@ -49,8 +50,6 @@ if docker ps -a --format '{{.Names}}' | grep -wq "$container_name"; then
     docker start -ai "$container_name"
     exit
 fi
-
-source_dir=$(realpath "$script_dir/..")
 
 # The toolkit mounts file systems, which Docker's default AppArmor profile denies even with
 # 'CAP_SYS_ADMIN'.

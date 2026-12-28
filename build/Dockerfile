@@ -2,8 +2,11 @@ FROM debian:trixie-slim
 
 # Environment
 
-ENV TOOLKIT_VER=7.2
-ENV PLATFORM=epyc7002
+ARG TOOLKIT_VER
+ARG PLATFORM
+
+ENV TOOLKIT_VER=${TOOLKIT_VER}
+ENV PLATFORM=${PLATFORM}
 
 # Set up runtime dependencies
 
