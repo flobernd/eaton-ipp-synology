@@ -11,6 +11,8 @@ cp -a "${SYNOPKG_TEMP_UPGRADE_FOLDER}/key.pem" "${SYNOPKG_PKGDEST}/bin/key.pem"
 
 # Restore configuration and database.
 
+# The copy below would replace the signal script that postinst wrote with the saved one.
+rm -f "${SYNOPKG_TEMP_UPGRADE_FOLDER}/configs/actions/signal_lb.sh"
 # The file holds the passwords of IPP, and cp -a keeps the mode.
 chmod 600 "${SYNOPKG_TEMP_UPGRADE_FOLDER}/configs/config.js"
 
