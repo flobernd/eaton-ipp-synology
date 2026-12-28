@@ -116,7 +116,7 @@ To enable native UPS monitoring functionality in Synology DSM and to configure i
    is checked.
 
 > [!WARNING]
-> Without the "Restart automatically when the power supply is restored" option, DSM will shut down correctly but will not boot back up when 
+> Without the "Restart automatically when the power supply is restored" option, DSM will shut down correctly but will not boot back up when
 > the UPS cycles its outlets. You would have to press the physical power button on the NAS to bring it back online.
 
 To verify the setup, click the **Device Information** button in the DSM UPS settings. This should display some static data, such as:
