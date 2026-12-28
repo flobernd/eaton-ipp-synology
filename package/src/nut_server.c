@@ -3,6 +3,7 @@
 #include "nut_proto.h"
 #include "nut_handler.h"
 
+#include <stdbool.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
@@ -205,6 +206,19 @@ void nut_server_destroy(nut_server_t* server)
     free(server);
 }
 
+// The kernel binds an address of this host alone. A comparison of the two ends of the connection would refuse DSM,
+// which connects to a second address of a network port from the first address of that port. When no socket is left,
+// the bind fails too, and the proxy refuses the peer.
+static bool is_own_address(struct in_addr address)
+{
+    int sock = socket(AF_INET, SOCK_STREAM, 0);
+    struct sockaddr_in addr = { .sin_family = AF_INET, .sin_addr = address };
+    bool own = bind(sock, (const struct sockaddr*)&addr, sizeof(addr)) == 0;
+    close(sock);
+
+    return own;
+}
+
 int nut_server_start(nut_server_t* server)
 {
     int sock = socket(AF_INET, SOCK_STREAM, 0);
@@ -260,6 +274,13 @@ int nut_server_start(nut_server_t* server)
         if (client_fd < 0)
         {
             perror("accept");
+            continue;
+        }
+
+        if (!is_own_address(client_addr.sin_addr))
+        {
+            fprintf(stderr, "Refused connection from %s\n", inet_ntoa(client_addr.sin_addr));
+            close(client_fd);
             continue;
         }
 

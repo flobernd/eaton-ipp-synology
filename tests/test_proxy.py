@@ -1,4 +1,6 @@
+import os
 import socket
+import subprocess
 import time
 
 from support import LOW_BATTERY, ONLINE, PORT, STATUS, ProxyTest, wait_for
@@ -35,3 +37,39 @@ class InputTest(ProxyTest):
 
         self.signal_file.touch()
         wait_for(lambda: client.ask(STATUS) == LOW_BATTERY, "the status of the low battery")
+
+
+class PeerTest(ProxyTest):
+    def setUp(self):
+        super().setUp()
+        self.nas = self.enterContext(open("/proc/self/ns/net"))
+        os.unshare(os.CLONE_NEWNET)
+        self.other = self.enterContext(open("/proc/self/ns/net"))
+        os.setns(self.nas)
+
+        # `ip netns` needs a mount, which Docker's AppArmor profile denies, so a path names the other namespace.
+        other = f"/proc/{os.getpid()}/fd/{self.other.fileno()}"
+        self.ip("link", "add", "nas", "type", "veth", "peer", "name", "other", "netns", other)
+        self.addCleanup(self.ip, "link", "delete", "nas")
+        self.ip("address", "add", "192.0.2.1/24", "dev", "nas")
+        self.ip("address", "add", "192.0.2.2/24", "dev", "nas")
+        self.ip("link", "set", "nas", "up")
+        os.setns(self.other)
+        self.ip("address", "add", "192.0.2.3/24", "dev", "other")
+        self.ip("link", "set", "other", "up")
+        os.setns(self.nas)
+
+        self.start_listening_proxy()
+
+    def ip(self, *arguments):
+        subprocess.run(["ip", *arguments], check=True)
+
+    def test_a_second_address_of_the_host_is_served(self):
+        self.assertEqual(self.client("192.0.2.2").ask(STATUS), ONLINE)
+
+    def test_another_host_gets_no_answer(self):
+        # A socket stays in the namespace in which it was created.
+        os.setns(self.other)
+        client = self.client("192.0.2.1")
+        os.setns(self.nas)
+        self.assertEqual(client.ask(STATUS), b"")
