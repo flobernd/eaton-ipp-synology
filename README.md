@@ -93,6 +93,10 @@ Two options replace them:
 
 The package is for x86_64 models.
 
+The package works with a UPS that has a network card. It cannot use a UPS that is connected by USB, because DSM gives a
+package no write access to USB devices. For such a UPS, you do not need the package. Select the UPS type for USB in the
+UPS settings of DSM instead.
+
 The package contains a NUT proxy, which passes the shutdown signal of IPP to the UPS monitoring of DSM. The proxy needs
 the TCP port 3493 free and accepts connections from the NAS itself alone.
 
