@@ -8,7 +8,7 @@ true
 . /pkgscripts/include/pkg_util.sh
 
 package="eaton-ipp"
-version="1.75.183-1"
+version="1.75.183-2"
 os_min_ver="7.0-40761"
 displayname="Eaton Intelligent Power Protector"
 arch="$(pkg_get_platform_family)"
