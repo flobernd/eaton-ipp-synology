@@ -6,9 +6,7 @@
             "icon": "images/icon_256.png",
             "texts": "texts",
             "type": "url",
-            "protocol": "https",
-            "port": "4680",
-            "url": "/",
+            "url": "/webman/3rdparty/eaton-ipp/index.html",
             "allUsers": false,
             "appWindow": "com.eaton.IPP",
             "preloadTexts": [

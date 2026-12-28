@@ -1,0 +1,7 @@
+[Unit]
+Description=Eaton Intelligent Power Protector web page
+
+[Service]
+Type=simple
+ExecStart=/var/packages/eaton-ipp/target/ipp_web.py 4680 /var/packages/eaton-ipp/target/bin/cert.pem /var/packages/eaton-ipp/target/bin/key.pem
+Restart=on-failure

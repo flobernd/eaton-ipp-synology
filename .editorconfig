@@ -56,6 +56,9 @@ end_of_line = lf
 [package/conf/systemd/*.service]
 end_of_line = lf
 
+[package/ipp_web.py]
+end_of_line = lf
+
 [package/scripts/postinst]
 end_of_line = lf
 
@@ -78,6 +81,9 @@ end_of_line = lf
 end_of_line = lf
 
 [package/ui/config]
+end_of_line = lf
+
+[package/ui/open.cgi]
 end_of_line = lf
 
 [package/ui/texts/**/*]

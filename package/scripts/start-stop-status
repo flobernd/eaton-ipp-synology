@@ -16,7 +16,7 @@ warn() {
 }
 
 # TODO: Implement simple service process that manages all sub-processes.
-units=(pkguser-ipp.service pkguser-ipp-nut.service)
+units=(pkguser-ipp.service pkguser-ipp-nut.service pkguser-ipp-web.service)
 
 case $1 in
     start)

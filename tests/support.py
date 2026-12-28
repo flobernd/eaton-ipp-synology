@@ -21,6 +21,15 @@ def wait_for(condition, what, timeout=10):
         time.sleep(0.05)
 
 
+def add_program(test, file, text):
+    """Writes a shell script as a stand-in for a program of DSM, for one test."""
+    file.parent.mkdir(parents=True, exist_ok=True)
+    file.write_text(f"#!/bin/sh\n{text}\n")
+    file.chmod(0o755)
+    # A test can write one program twice.
+    test.addCleanup(file.unlink, missing_ok=True)
+
+
 class Client:
     def __init__(self, address="127.0.0.1"):
         self.connection = socket.create_connection((address, PORT), timeout=10)

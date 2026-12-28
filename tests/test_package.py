@@ -5,7 +5,7 @@ import subprocess
 import tempfile
 import unittest
 
-from support import ProxyTest, wait_for
+from support import ProxyTest, add_program, wait_for
 
 PACKAGE = pathlib.Path("/src/package")
 SCRIPTS = PACKAGE / "scripts"
@@ -105,11 +105,7 @@ class StartTest(unittest.TestCase):
         run_script("postinst", self.folder)
 
     def add_dsm_program(self, name, text):
-        DSM_PROGRAMS.mkdir(parents=True, exist_ok=True)
-        program = DSM_PROGRAMS / name
-        program.write_text(f"#!/bin/sh\n{text}\n")
-        program.chmod(0o755)
-        self.addCleanup(program.unlink, missing_ok=True)
+        add_program(self, DSM_PROGRAMS / name, text)
 
     def count_warnings(self):
         """Returns the number of notifications of one start."""
@@ -134,6 +130,7 @@ class StartTest(unittest.TestCase):
         calls = self.record.read_text().splitlines()
         self.assertIn("start pkguser-ipp.service", calls)
         self.assertIn("start pkguser-ipp-nut.service", calls)
+        self.assertIn("start pkguser-ipp-web.service", calls)
 
     def test_the_warning_follows_the_settings(self):
         self.add_dsm_program("synodsmnotify", f'echo warning >> "{self.record}"')
@@ -157,6 +154,13 @@ class StartTest(unittest.TestCase):
         self.add_dsm_program(
             "synosystemctl",
             'case "$2" in pkguser-ipp-nut.service) echo failed ;; *) echo active ;; esac',
+        )
+        self.assertGreater(run_script("start-stop-status", self.folder, "status", check=False), 0)
+
+    def test_the_status_shows_a_dead_web_page_program(self):
+        self.add_dsm_program(
+            "synosystemctl",
+            'case "$2" in pkguser-ipp-web.service) echo failed ;; *) echo active ;; esac',
         )
         self.assertGreater(run_script("start-stop-status", self.folder, "status", check=False), 0)
 
