@@ -41,14 +41,18 @@ static int split_args(char *command, char **argv, int max_args)
     int argc = 0;
     char *p = command;
 
-    // Skip initial whitespaces.
-    while (*p && isspace((unsigned char)*p))
+    while (argc < max_args)
     {
-        ++p;
-    }
+        while (isspace((unsigned char)*p))
+        {
+            ++p;
+        }
 
-    while (*p && argc < max_args)
-    {
+        if (!*p)
+        {
+            break;
+        }
+
         if (*p == '"')
         {
             // Quoted token: copy into place, handling escapes.
@@ -87,7 +91,7 @@ static int split_args(char *command, char **argv, int max_args)
             *w = '\0';
 
             // After a quoted token, leave p at the character after the closing quote (if any).
-            // Next loop will either start a new token or skip whitespace below.
+            // The next round skips the whitespace before the next token.
         }
         else
         {
@@ -103,12 +107,6 @@ static int split_args(char *command, char **argv, int max_args)
             {
                 *p++ = '\0';
             }
-        }
-
-        // Skip whitespace before next token.
-        while (*p && isspace((unsigned char)*p))
-        {
-            ++p;
         }
     }
 
