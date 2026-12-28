@@ -31,6 +31,10 @@ service_name_nut="pkguser-ipp-nut.service"
 
 case $1 in
     start)
+        # The file of the signal that shut the NAS down is still there at the next boot, and the
+        # proxy reports it.
+        rm -f "${SYNOPKG_PKGDEST}/lb_timestamp"
+
         if ! check_ipp_shutdown_config; then
             /usr/syno/bin/synodsmnotify \
                 -c "com.eaton.IPP" \

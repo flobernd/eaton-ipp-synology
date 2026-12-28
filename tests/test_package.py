@@ -5,6 +5,7 @@ import tempfile
 import unittest
 
 SCRIPTS = pathlib.Path("/src/package/scripts")
+DSM_PROGRAMS = pathlib.Path("/usr/syno/bin")
 
 
 def unpack_package(folder):
@@ -55,3 +56,28 @@ class UpgradeTest(unittest.TestCase):
         self.assertEqual(self.mode(new / "configs/config.js"), "0o600")
         subprocess.run([new / "configs/actions/signal_lb.sh"], check=True)
         self.assertTrue((new / "lb_timestamp").exists())
+
+
+class StartTest(unittest.TestCase):
+    def setUp(self):
+        self.folder = pathlib.Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.record = self.folder / "record"
+        unpack_package(self.folder)
+        run_script("postinst", self.folder)
+
+    def add_dsm_program(self, name, text):
+        DSM_PROGRAMS.mkdir(parents=True, exist_ok=True)
+        program = DSM_PROGRAMS / name
+        program.write_text(f"#!/bin/sh\n{text}\n")
+        program.chmod(0o755)
+        self.addCleanup(program.unlink, missing_ok=True)
+
+    def test_a_start_clears_the_signal_before_it_starts_a_unit(self):
+        signal_file = self.folder / "lb_timestamp"
+        signal_file.touch()
+        self.add_dsm_program(
+            "synosystemctl",
+            f'if [ -e "{signal_file}" ]; then echo present; else echo gone; fi >> "{self.record}"',
+        )
+        run_script("start-stop-status", self.folder, "start")
+        self.assertEqual(self.record.read_text().splitlines()[0], "gone")
