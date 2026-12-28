@@ -61,39 +61,33 @@ This repository contains tooling to build and package Eaton IPP for Synology DSM
 
 ## Build the Package
 
-There are two primary ways to build this package, depending on your preferred workflow.
-
-### 1. Using the provided Docker Builder Image
-
-A pre-configured Docker builder image is available to streamline the build process. Use the following commands to build the Eaton IPP
-package. The Docker builder image is created on demand. Please note that the initial run may take some time, as the Synology Toolkit will
-be downloaded during this process:
+The build needs an x86_64 Linux host with Docker. Clone the repository and run the build script:
 
 ```bash
 git clone https://github.com/flobernd/eaton-ipp-synology
-
-cd build
+cd eaton-ipp-synology/build
 ./build.sh
 ```
 
-After the build process completes, the final package artifacts will be located in the `build/packages` directory.
+The first run downloads the Synology Toolkit and takes some time. The finished package is in the `build/packages` folder
+of the repository.
+
+The build also downloads Eaton's installer and checks its SHA-256. When the download fails, open the URL from the error
+message in a browser, save the file as `build/downloads/ipp-linux_1.75.183-1_amd64.deb` and run `./build.sh` again.
+
+The script keeps the Docker image and one container for each checkout of the repository, which speeds up later builds.
+Two options replace them:
+
+- `--force-build` builds the image again and creates a new container.
+- `--force-recreate` creates a new container from the existing image.
 
 > [!NOTE]
-> To speed up subsequent builds, both the Docker image and the Docker container are retained.
-If you no longer need them, you can remove both manually by running:
+> When you no longer need them, remove the containers of each checkout and the images of each toolkit version:
 >
 > ```bash
-> docker rm -f dsm-builder-eaton-ipp
-> docker rmi -f flobernd/dsm-builder-epyc7002-7.2:latest
+> docker rm -f $(docker ps -aq --filter name=eaton-ipp-synology-builder-)
+> docker rmi $(docker images -q eaton-ipp-synology-builder)
 > ```
-
-### 2. Manual Build with Synology Developer Toolkit
-
-Alternatively, you can build the package manually using the Synology Developer Toolkit. This approach is ideal if you already have the
-toolkit installed or prefer a more hands-on build process.
-
-Detailed setup- and build instructions are available in the official
-[Synology Developer Toolkit guide](https://help.synology.com/developer-guide/getting_started/prepare_environment.html).
 
 ## Install the Package
 
