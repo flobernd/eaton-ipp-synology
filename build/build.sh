@@ -52,9 +52,12 @@ fi
 
 source_dir=$(realpath "$script_dir/..")
 
+# The toolkit mounts file systems, which Docker's default AppArmor profile denies even with
+# 'CAP_SYS_ADMIN'.
 docker run -it --name "$container_name" \
     -v "$source_dir:/toolkit/sources/$package_name" \
     -v "$script_dir/packages:/toolkit/packages" \
     --cap-add=CAP_SYS_ADMIN \
+    --security-opt apparmor=unconfined \
     "$image_name" \
     "$package_name"
