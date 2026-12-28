@@ -173,9 +173,10 @@ The default values are:
 It is highly recommended to verify the shutdown behavior by using the "Test shutdown" option found in the "Shutdown" section of the IPP
 web-interface.
 
-If everything is functioning correctly, DSM should enter safe mode after a few seconds, unmounting all volumes and stopping all services.
-SSH access will remain available in this state. To exit safe mode, you must either power cycle the device (this is totally safe to do in
-this state) or, alternatively, execute `sudo /sbin/reboot` via SSH.
+If everything is functioning correctly, DSM enters safe mode. At the shutdown signal, DSM stops each package, IPP and
+the proxy among them, and SSH within about 5 seconds, and it mounts the root file system read-only within about 10
+seconds. The NAS stays in safe mode until its power is cut, and it starts again when power returns. To end the test, cut
+the power of the NAS and restore it.
 
 ## Disclaimer
 
@@ -193,10 +194,9 @@ power returns - in order to power cycle all devices (forced reboot).
 If DSM initiates its own reboot before the UPS has completed its shutdown sequence, the NAS becomes susceptible to an improper shutdown
 when power is lost again. This behavior ultimately defeats the purpose of the UPS and undermines the protection it is designed to provide.
 
-With the Eaton IPP UPS proxy, the standard automatic reboot behavior of DSM does not work. This is because the proxy does not continuously
-monitor the UPS status, but simply reacts to an event triggered by the shutdown script configured in IPP. As a result, DSM will not
-automatically restart when AC power returns, **unless the UPS is configured to briefly cut the power and reboot itself after power is
-restored (forced reboot)**.
+With the Eaton IPP UPS proxy, the standard automatic reboot behavior of DSM does not work. DSM stops the proxy on
+the way into safe mode, so nothing tells DSM that the power is back. The UPS therefore has to cut the power of the NAS
+once: **configure the UPS to briefly cut the power and reboot itself after power is restored (forced reboot)**.
 
 ## License
 
