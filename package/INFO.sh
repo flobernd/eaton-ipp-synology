@@ -34,3 +34,5 @@ support_center="no"
 [ "$(caller)" != "0 NULL" ] && return 0
 
 pkg_dump_info
+# 'pkg_dump_info' prints the fields of a fixed list, which lacks 'support_url'.
+echo "support_url=\"${support_url}\""
