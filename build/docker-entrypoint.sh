@@ -37,6 +37,7 @@ cp -a /toolkit/sources/* /toolkit/source
 
 ./PkgCreate.py -v "${TOOLKIT_VER}" -p "${PLATFORM}" -c "$1"
 
-# Move build artifacts to output directory.
+# Move build artifacts to output directory. The toolkit also writes a debug copy of the package.
 
+rm -f "$build_env"/image/packages/*_debug.spk
 mv "$build_env"/image/packages/*.spk /toolkit/packages
