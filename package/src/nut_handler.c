@@ -133,8 +133,7 @@ static int handle_login(nut_client_context_t* context, int argc, char** argv)
 
     const char* ups_name = argv[0];
 
-    const kv_store_pair_t* ups_device_entry = kv_store_get(context->server->ups_devices, ups_name);
-    if (!ups_device_entry)
+    if (!kv_store_get(context->server->ups_devices, ups_name))
     {
         WRITELINE(context->client_fd, "ERR UNKNOWN-UPS");
         return NUT_CMD_HANDLED;
@@ -241,14 +240,12 @@ static int handle_list_var(nut_client_context_t* context, int argc, char** argv)
 
     const char* ups_name = argv[0];
 
-    const kv_store_pair_t* ups_device_entry = kv_store_get(context->server->ups_devices, ups_name);
-    if (!ups_device_entry)
+    const nut_ups_t* ups_device = kv_store_get(context->server->ups_devices, ups_name);
+    if (!ups_device)
     {
         WRITELINE(context->client_fd, "ERR UNKNOWN-UPS");
         return NUT_CMD_HANDLED;
     }
-
-    const nut_ups_t* ups_device = (const nut_ups_t*)ups_device_entry->value;
 
     WRITELINEF(context->client_fd, "BEGIN LIST VAR %s", ups_name);
     
@@ -289,23 +286,19 @@ static int handle_get_var(nut_client_context_t* context, int argc, char** argv)
     const char* ups_name = argv[0];
     const char* var_name = argv[1];
 
-    const kv_store_pair_t* ups_device_entry = kv_store_get(context->server->ups_devices, ups_name);
-    if (!ups_device_entry)
+    const nut_ups_t* ups_device = kv_store_get(context->server->ups_devices, ups_name);
+    if (!ups_device)
     {
         WRITELINE(context->client_fd, "ERR UNKNOWN-UPS");
         return NUT_CMD_HANDLED;
     }
 
-    const nut_ups_t* ups_device = (const nut_ups_t*)ups_device_entry->value;
-
-    const kv_store_pair_t* var_entry = kv_store_get(ups_device->ups_variables, var_name);
-    if (var_entry == NULL)
+    const nut_ups_variable_t* var = kv_store_get(ups_device->ups_variables, var_name);
+    if (!var)
     {
         WRITELINE(context->client_fd, "ERR VAR-NOT-SUPPORTED");
         return NUT_CMD_HANDLED;
     }
-
-    const nut_ups_variable_t* var = (const nut_ups_variable_t*)var_entry->value;
 
     if (var->type == NUT_VAR_TYPE_STRING)
     {

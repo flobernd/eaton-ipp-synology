@@ -99,7 +99,7 @@ void kv_store_set(kv_store_t* store, const char* key, const void* value)
     return;
 }
 
-const kv_store_pair_t* kv_store_get(kv_store_t* store, const char* key)
+const void* kv_store_get(kv_store_t* store, const char* key)
 {
     size_t idx = hash_key(key, store->bucket_count);
     pthread_rwlock_rdlock(&store->lock);
@@ -109,7 +109,7 @@ const kv_store_pair_t* kv_store_get(kv_store_t* store, const char* key)
     {
         if (strcmp(entry->pair.key, key) == 0)
         {
-            const kv_store_pair_t* result = &entry->pair;
+            const void* result = entry->pair.value;
             pthread_rwlock_unlock(&store->lock);
             return result;
         }
@@ -124,26 +124,28 @@ const kv_store_pair_t* kv_store_get(kv_store_t* store, const char* key)
 
 void kv_store_iterate(kv_store_t* store, kv_store_iter_func iter, void* user_data)
 {
-    pthread_rwlock_rdlock(&store->lock);
-
     for (size_t i = 0; i < store->bucket_count; ++i)
     {
+        pthread_rwlock_rdlock(&store->lock);
         kv_entry_t* entry = store->buckets[i];
+        pthread_rwlock_unlock(&store->lock);
+
+        // The walk needs no lock: an entry leaves the store only with the store itself, and its 'next' never changes
+        // after kv_store_set linked it in.
         while (entry)
         {
-            if (iter(&entry->pair, user_data))
+            pthread_rwlock_rdlock(&store->lock);
+            kv_store_pair_t pair = entry->pair;
+            pthread_rwlock_unlock(&store->lock);
+
+            if (iter(&pair, user_data))
             {
-                pthread_rwlock_unlock(&store->lock);
                 return;
             }
 
             entry = entry->next;
         }
     }
-
-    pthread_rwlock_unlock(&store->lock);
-
-    return;
 }
 
 kv_store_t* kv_store_init(const kv_store_pair_t* pairs, size_t count)
