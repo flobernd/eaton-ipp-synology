@@ -36,13 +36,14 @@ case $1 in
         rm -f "${SYNOPKG_PKGDEST}/lb_timestamp"
 
         if ! check_ipp_shutdown_config; then
+            # The units start without the notification as well.
             /usr/syno/bin/synodsmnotify \
                 -c "com.eaton.IPP" \
                 -l warn \
                 @administrators \
                 "eaton-ipp:app:title" \
                 "eaton-ipp:app:text" \
-                "Incorrect shutdown configuration. Automatic shutdown will NOT work! Please visit 'https://github.com/flobernd/eaton-ipp-synology' for detailed instructions"
+                "Incorrect shutdown configuration. Automatic shutdown will NOT work! Please visit 'https://github.com/flobernd/eaton-ipp-synology' for detailed instructions" || true
         fi
 
         /usr/syno/bin/synosystemctl start "${service_name}"

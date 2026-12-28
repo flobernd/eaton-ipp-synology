@@ -81,3 +81,13 @@ class StartTest(unittest.TestCase):
         )
         run_script("start-stop-status", self.folder, "start")
         self.assertEqual(self.record.read_text().splitlines()[0], "gone")
+
+    def test_a_failing_notification_keeps_no_unit_from_starting(self):
+        config = self.folder / "configs/config.js"
+        config.write_text(config.read_text().replace("signal_lb.sh", "other.sh"))
+        self.add_dsm_program("synodsmnotify", "exit 1")
+        self.add_dsm_program("synosystemctl", f'echo "$@" >> "{self.record}"')
+        run_script("start-stop-status", self.folder, "start")
+        calls = self.record.read_text().splitlines()
+        self.assertIn("start pkguser-ipp.service", calls)
+        self.assertIn("start pkguser-ipp-nut.service", calls)
