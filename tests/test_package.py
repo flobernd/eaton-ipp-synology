@@ -4,6 +4,8 @@ import subprocess
 import tempfile
 import unittest
 
+from support import ProxyTest, wait_for
+
 SCRIPTS = pathlib.Path("/src/package/scripts")
 DSM_PROGRAMS = pathlib.Path("/usr/syno/bin")
 
@@ -101,3 +103,38 @@ class StartTest(unittest.TestCase):
             'case "$2" in pkguser-ipp-nut.service) echo failed ;; *) echo active ;; esac',
         )
         self.assertGreater(run_script("start-stop-status", self.folder, "status", check=False), 0)
+
+
+class ShutdownTest(ProxyTest):
+    def test_the_signal_script_shuts_a_nut_client_down(self):
+        unpack_package(self.folder)
+        run_script("postinst", self.folder)
+        self.start_listening_proxy()
+
+        client_folder = pathlib.Path(self.enterContext(tempfile.TemporaryDirectory()))
+        marker = client_folder / "marker"
+        log = client_folder / "log"
+        # A secondary waits HOSTSYNC seconds before it acts on a low battery, 15 by default.
+        (client_folder / "upsmon.conf").write_text(
+            "MONITOR ups@127.0.0.1 1 monuser secret secondary\n"
+            f'SHUTDOWNCMD "touch {marker}"\n'
+            "POLLFREQ 1\n"
+            "POLLFREQALERT 1\n"
+            "HOSTSYNC 1\n"
+            "FINALDELAY 0\n"
+        )
+        # Debian's /usr/sbin/upsmon starts nothing without a configured NUT service.
+        with log.open("w") as output:
+            upsmon = subprocess.Popen(
+                ["/lib/nut/upsmon", "-F", "-p", "-DD"],
+                env={**os.environ, "NUT_CONFPATH": str(client_folder)},
+                stdout=output,
+                stderr=subprocess.STDOUT,
+            )
+        self.addCleanup(upsmon.wait)
+        self.addCleanup(upsmon.kill)
+
+        wait_for(lambda: "[OL]" in log.read_text(), "upsmon to read the status")
+        self.assertFalse(marker.exists())
+        subprocess.run([self.folder / "configs/actions/signal_lb.sh"], check=True)
+        wait_for(marker.exists, "the shutdown command")
