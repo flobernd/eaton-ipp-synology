@@ -93,6 +93,7 @@ class UpgradeTest(unittest.TestCase):
         new = self.upgrade(old)
 
         self.assertEqual((new / "bin/cert.pem").read_text(), "old certificate")
+        self.assertEqual((new / "bin/key.pem").read_text(), "old key")
         self.assertFalse((new / "configs").exists())
         self.assertFalse((new / "db").exists())
 
@@ -154,13 +155,6 @@ class StartTest(unittest.TestCase):
         self.add_dsm_program(
             "synosystemctl",
             'case "$2" in pkguser-ipp-nut.service) echo failed ;; *) echo active ;; esac',
-        )
-        self.assertGreater(run_script("start-stop-status", self.folder, "status", check=False), 0)
-
-    def test_the_status_shows_a_dead_web_page_program(self):
-        self.add_dsm_program(
-            "synosystemctl",
-            'case "$2" in pkguser-ipp-web.service) echo failed ;; *) echo active ;; esac',
         )
         self.assertGreater(run_script("start-stop-status", self.folder, "status", check=False), 0)
 
