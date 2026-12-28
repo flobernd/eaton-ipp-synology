@@ -63,12 +63,6 @@ static void* signal_watcher_thread_fn(void* arg)
         for (char* ptr = event_buf; ptr < event_buf + num_read; )
         {
             struct inotify_event* event = (struct inotify_event*)ptr;
-            if (event->mask & IN_IGNORED)
-            {
-                fprintf(stderr, "The kernel removed the watch on the folder of the signal file.\n");
-                exit(1);
-            }
-
             if (event->len > 0 && strcmp(event->name, "lb_timestamp") == 0)
             {
                 last_event = event;
