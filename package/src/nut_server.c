@@ -87,7 +87,7 @@ static void* nut_server_connection(void* arg)
 
     char addr_str[INET_ADDRSTRLEN];
     inet_ntop(AF_INET, &client_addr.sin_addr, addr_str, sizeof(addr_str));
-    printf("Accepted connection from %s:%u\n", addr_str, ntohs(client_addr.sin_port));
+    fprintf(stderr, "Accepted connection from %s:%u\n", addr_str, ntohs(client_addr.sin_port));
 
     char buf[BUF_SIZE_READ];
     size_t buf_len = 0;
@@ -109,25 +109,23 @@ static void* nut_server_connection(void* arg)
             break;
         }
 
-        printf("[%s:%d] len: %2ld, data: %s\n", inet_ntoa(client_addr.sin_addr), ntohs(client_addr.sin_port), n, line);
-
         int ret = nut_handle_command(context, line);
         if (ret < 0)
         {
-            printf("Failed to handle command.\n");
+            fprintf(stderr, "Failed to handle command.\n");
             break;
         }
 
         if (ret == NUT_CMD_UNHANDLED)
         {
-            printf("Unknown command.\n");
+            fprintf(stderr, "Unknown command.\n");
 
             nut_proto_writelinef(client_fd, "ERR UNKNOWN-COMMAND");
             break;
         }
     }
 
-    printf("Client %s:%u disconnected\n", addr_str, ntohs(client_addr.sin_port));
+    fprintf(stderr, "Client %s:%u disconnected\n", addr_str, ntohs(client_addr.sin_port));
 
     close(client_fd);
     free(context);
@@ -307,11 +305,4 @@ int nut_server_start(nut_server_t* server)
             continue;
         }
     }
-
-    printf("huh?\n");
-
-    // Not reached, but for completeness.
-    pthread_attr_destroy(&attr);
-    close(sock);
-    return 0;
 }

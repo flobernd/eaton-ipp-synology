@@ -353,7 +353,7 @@ int nut_handle_command(nut_client_context_t* context, char* command)
     int argc = nut_proto_split_args(command, argv, NUT_MAX_ARGS);
     if (argc <= 0)
     {
-        printf("Failed to split NUT command.\n");
+        fprintf(stderr, "Failed to split NUT command.\n");
         return NUT_CMD_ERROR;
     }
 

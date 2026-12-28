@@ -48,7 +48,7 @@ class ProxyTest(unittest.TestCase):
 
     def start_proxy(self, **options):
         executable = shutil.copy(BUILT_PROXY, self.folder)
-        proxy = subprocess.Popen([executable], stdout=subprocess.DEVNULL, **options)
+        proxy = subprocess.Popen([executable], **options)
         self.addCleanup(self.stop_proxy, proxy)
         return proxy
 
