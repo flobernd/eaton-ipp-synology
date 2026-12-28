@@ -9,9 +9,12 @@ if [[ -z "$1" ]]; then
     exit 1
 fi
 
-# Deploying the environment requires 'CAP_SYS_ADMIN'. We do it at runtime at the first start.
+# Deploying the environment requires 'CAP_SYS_ADMIN'. We do it at runtime at the first start. The
+# marker is written last, so an interrupted deployment starts over at the next run.
 
-if [[ ! -d "/toolkit/build_env/ds.${PLATFORM}-${TOOLKIT_VER}" ]]; then
+build_env="/toolkit/build_env/ds.${PLATFORM}-${TOOLKIT_VER}"
+
+if [[ ! -f "$build_env/.deployed" ]]; then
 
     if ! capsh --print | grep -q 'cap_sys_admin.*ep'; then
         echo "Missing CAP_SYS_ADMIN privilege." >&2
@@ -20,6 +23,7 @@ if [[ ! -d "/toolkit/build_env/ds.${PLATFORM}-${TOOLKIT_VER}" ]]; then
     fi
 
     ./EnvDeploy -v "${TOOLKIT_VER}" -p "${PLATFORM}" -D
+    touch "$build_env/.deployed"
 fi
 
 # The Synology Toolkit attempts to hardlink the package source files to the chroot.
@@ -35,4 +39,4 @@ cp -a /toolkit/sources/* /toolkit/source
 
 # Move build artifacts to output directory.
 
-mv /toolkit/build_env/ds."${PLATFORM}"-"${TOOLKIT_VER}"/image/packages/*.spk /toolkit/packages
+mv "$build_env"/image/packages/*.spk /toolkit/packages
