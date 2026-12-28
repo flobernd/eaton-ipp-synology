@@ -10,6 +10,9 @@ ipp_sha256="3ef08b580f50b947037f1cf4511fcc563b3b35e22acfeb87294d4f86b079dee5"
 libusb_url="https://github.com/libusb/libusb/releases/download/v1.0.30/libusb-1.0.30.tar.bz2"
 libusb_sha256="fea36f34f9156400209595e300840767ab1a385ede1dc7ee893015aea9c6dbaf"
 
+ipp_file="/toolkit/downloads/${ipp_url##*/}"
+libusb_file="/toolkit/downloads/${libusb_url##*/}"
+
 if [[ -z "$1" ]]; then
     echo "Missing source directory argument." >&2
     exit 1
@@ -18,9 +21,8 @@ fi
 fetch() {
     local url="$1"
     local sha256="$2"
+    local file="$3"
 
-    local name="${url##*/}"
-    local file="/toolkit/downloads/$name"
     local candidate="$file"
 
     if [[ ! -f "$file" ]]; then
@@ -40,7 +42,7 @@ fetch() {
             --output "$candidate"
         then
             echo "Failed to download '$url'." >&2
-            echo "Please fetch the file in a browser and put it into 'build/downloads' as '$name'." >&2
+            echo "Please fetch the file in a browser and put it into 'build/downloads' as '${file##*/}'." >&2
             exit 1
         fi
     fi
@@ -64,8 +66,8 @@ fetch() {
 # Fetch the files before the deployment, which takes minutes, so that a failed download ends the
 # build at once.
 
-fetch "$ipp_url" "$ipp_sha256"
-fetch "$libusb_url" "$libusb_sha256"
+fetch "$ipp_url" "$ipp_sha256" "$ipp_file"
+fetch "$libusb_url" "$libusb_sha256" "$libusb_file"
 
 # Deploying the environment requires 'CAP_SYS_ADMIN'. We do it at runtime at the first start. The
 # marker is written last, so an interrupted deployment starts over at the next run.
@@ -90,8 +92,8 @@ fi
 
 rm -rf /toolkit/source/*
 cp -a /toolkit/sources/* /toolkit/source
-cp "/toolkit/downloads/${ipp_url##*/}" "/toolkit/source/$1/package/ipp.deb"
-cp "/toolkit/downloads/${libusb_url##*/}" "/toolkit/source/$1/package/libusb.tar.bz2"
+cp "$ipp_file" "/toolkit/source/$1/package/ipp.deb"
+cp "$libusb_file" "/toolkit/source/$1/package/libusb.tar.bz2"
 
 # Build the package.
 
