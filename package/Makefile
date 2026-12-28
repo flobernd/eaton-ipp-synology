@@ -28,10 +28,8 @@ $(IPP_INSTALL_DIR): $(IPP_PKGNAME)
 	rm -r $(IPP_INSTALL_DIR)/desktop
 # Remove webpanel certificate and private key. We generate a new unique pair in 'postinst'.
 	rm $(IPP_INSTALL_DIR)/bin/key.pem $(IPP_INSTALL_DIR)/bin/cert.pem
-# Build and install 'synopoweroff' wrapper.
+# 'postinst' writes the low battery signal script into this folder.
 	mkdir -p $(IPP_INSTALL_DIR)/configs/actions
-	$(CC) -o $(IPP_INSTALL_DIR)/configs/actions/synopoweroff src/synopoweroff.c $(CFLAGS)
-	chmod 0750 $(IPP_INSTALL_DIR)/configs/actions/synopoweroff
 # Copy IPP NUT proxy.
 	cp src/build/ipp_nut_proxy $(IPP_INSTALL_DIR)/ipp_nut_proxy
 	chmod 0750 $(IPP_INSTALL_DIR)/ipp_nut_proxy
