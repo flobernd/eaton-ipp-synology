@@ -13,11 +13,11 @@ toolkit_ver=$(sed -n 's/^all="\(.*\)"$/\1/p' "$source_dir/SynoBuildConf/depends"
 platform="epyc7002"
 package_name="eaton-ipp-synology"
 
-image_name="eaton-ipp-synology-builder:$toolkit_ver-$platform"
+image_name="$package_name-builder:$toolkit_ver-$platform"
 
 # The container keeps the deployed toolkit and the mounts of its checkout, so each checkout gets a
 # container of its own.
-container_name="eaton-ipp-synology-builder-$(printf '%s' "$source_dir" | sha256sum | head -c 12)"
+container_name="$package_name-builder-$(printf '%s' "$source_dir" | sha256sum | head -c 12)"
 
 force_build=false
 force_recreate=false
