@@ -91,8 +91,9 @@ Two options replace them:
 
 The package is for x86_64 models with DSM 7.2 or later.
 
-The package works with a UPS with one of Eaton's gigabit network cards (Network-M2 or Network-M3). IPP 2.0 reaches the
-card over MQTT (TCP port 8883 of the card), and for an older card such as the Network-MS, you need the package with
+The package needs a UPS with a network card that IPP 2.0 can talk to. IPP 2.0 reaches the card over MQTT (TCP port 8883
+of the card), which Eaton documents for its gigabit network cards Network-M2 and Network-M3. The package was not tested
+with an older card such as the Network-MS, and IPP 2.0 offers no SNMP for it. For such a card, use the package with
 IPP 1.75 on the branch [`1.75`](https://github.com/flobernd/eaton-ipp-synology/tree/1.75).
 
 The package cannot use a UPS that is connected by USB, because each USB device belongs to root on DSM and the user
@@ -203,7 +204,7 @@ once: **configure the UPS to briefly cut the power and reboot itself after power
 ## IPP 1.75
 
 The branch [`1.75`](https://github.com/flobernd/eaton-ipp-synology/tree/1.75) of this repository holds the package with
-IPP 1.75. Use it for a NAS with DSM 7.0 or 7.1. You also need it for a UPS with an older network card such as the
+IPP 1.75. Use it for a NAS with DSM 7.0 or 7.1. Use it as well for a UPS with an older network card such as the
 Network-MS, on DSM 7.0 or later.
 
 IPP 1.75 has the vulnerabilities CVE-2026-22615 to CVE-2026-22619, which affect each version below 2.0.
