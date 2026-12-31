@@ -3,6 +3,7 @@
 #include "nut_proto.h"
 #include "nut_handler.h"
 
+#include <stdbool.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
@@ -86,15 +87,16 @@ static void* nut_server_connection(void* arg)
 
     char addr_str[INET_ADDRSTRLEN];
     inet_ntop(AF_INET, &client_addr.sin_addr, addr_str, sizeof(addr_str));
-    printf("Accepted connection from %s:%u\n", addr_str, ntohs(client_addr.sin_port));
+    fprintf(stderr, "Accepted connection from %s:%u\n", addr_str, ntohs(client_addr.sin_port));
 
     char buf[BUF_SIZE_READ];
     size_t buf_len = 0;
+    // The context keeps pointers into the line across commands, so the buffer lives as long as the connection.
+    char line[BUF_SIZE_READ];
 
     while (1)
     {
-        char* line;
-        ssize_t n = nut_proto_readline(client_fd, buf, BUF_SIZE_READ, &buf_len, &line);
+        ssize_t n = nut_proto_readline(client_fd, buf, BUF_SIZE_READ, &buf_len, line);
 
         if (n == 0)
         {
@@ -107,40 +109,31 @@ static void* nut_server_connection(void* arg)
             break;
         }
 
-        printf("[%s:%d] len: %2ld, data: %s\n", inet_ntoa(client_addr.sin_addr), ntohs(client_addr.sin_port), n, line);
-
         int ret = nut_handle_command(context, line);
         if (ret < 0)
         {
-            printf("Failed to handle command.\n");
+            fprintf(stderr, "Failed to handle command.\n");
             break;
         }
 
         if (ret == NUT_CMD_UNHANDLED)
         {
-            printf("Unknown command.\n");
+            fprintf(stderr, "Unknown command.\n");
 
             nut_proto_writelinef(client_fd, "ERR UNKNOWN-COMMAND");
             break;
         }
     }
 
-    printf("Client %s:%u disconnected\n", addr_str, ntohs(client_addr.sin_port));
+    fprintf(stderr, "Client %s:%u disconnected\n", addr_str, ntohs(client_addr.sin_port));
 
     close(client_fd);
     free(context);
     return NULL;
 }
 
-nut_server_t* nut_server_create(const struct sockaddr_in* addr, const nut_ups_t* const* ups_devices, size_t ups_devices_count, const char* username, const char* password)
+nut_server_t* nut_server_create(const struct sockaddr_in* addr, const nut_ups_t* const* ups_devices, size_t ups_devices_count)
 {
-    // For simplicity, we only support a single admin user.
-
-    if (!addr || !ups_devices || ups_devices_count == 0 || !username || !password)
-    {
-        return NULL;
-    }
-
     nut_server_t* server = malloc(sizeof(nut_server_t));
     if (!server)
     {
@@ -156,9 +149,6 @@ nut_server_t* nut_server_create(const struct sockaddr_in* addr, const nut_ups_t*
         return NULL;
     }
 
-    server->admin_username = strdup(username);
-    server->admin_password = strdup(password);
-
     for (size_t i = 0; i < ups_devices_count; ++i)
     {
         const nut_ups_t* ups_device = ups_devices[i];
@@ -168,49 +158,26 @@ nut_server_t* nut_server_create(const struct sockaddr_in* addr, const nut_ups_t*
     return server;
 }
 
-static int destroy_ups(const kv_store_pair_t* pair, void* user_data)
+// The kernel binds an address of this host alone. A comparison of the two ends of the connection would refuse DSM,
+// which connects to a second address of a network port from the first address of that port. When no socket is left,
+// the bind fails too, and the proxy refuses the peer.
+static bool is_own_address(struct in_addr address)
 {
-    (void)user_data;
+    int sock = socket(AF_INET, SOCK_STREAM, 0);
+    struct sockaddr_in addr = { .sin_family = AF_INET, .sin_addr = address };
+    bool own = bind(sock, (const struct sockaddr*)&addr, sizeof(addr)) == 0;
+    close(sock);
 
-    nut_ups_t* const ups = (nut_ups_t*)pair->value;
-    nut_ups_destroy(ups);
-    
-    return 0;
+    return own;
 }
 
-void nut_server_destroy(nut_server_t* server)
-{
-    if (!server)
-    {
-        return;
-    }
-
-    if (server->ups_devices)
-    {
-        kv_store_iterate(server->ups_devices, destroy_ups, NULL);
-        kv_store_destroy(server->ups_devices);
-    }
-
-    if (server->admin_username)
-    {
-        free(server->admin_username);
-    }
-
-    if (server->admin_password)
-    {
-        free(server->admin_password);
-    }
-
-    free(server);
-}
-
-int nut_server_start(nut_server_t* server)
+void nut_server_start(nut_server_t* server)
 {
     int sock = socket(AF_INET, SOCK_STREAM, 0);
     if (sock < 0)
     {
         perror("socket");
-        return -1;
+        return;
     }
 
     int opt = 1;
@@ -218,21 +185,21 @@ int nut_server_start(nut_server_t* server)
     {
         perror("setsockopt");
         close(sock);
-        return -1;
+        return;
     }
 
     if (bind(sock, (const struct sockaddr*)&server->addr, sizeof(server->addr)) < 0)
     {
         perror("bind");
         close(sock);
-        return -1;
+        return;
     }
 
     if (listen(sock, 16) < 0)
     {
         perror("listen");
         close(sock);
-        return -1;
+        return;
     }
 
     pthread_attr_t attr;
@@ -240,7 +207,7 @@ int nut_server_start(nut_server_t* server)
     {
         perror("pthread_attr_init");
         close(sock);
-        return -1;
+        return;
     }
 
     if (pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED) != 0)
@@ -248,7 +215,7 @@ int nut_server_start(nut_server_t* server)
         perror("pthread_attr_setdetachstate");
         pthread_attr_destroy(&attr);
         close(sock);
-        return -1;
+        return;
     }
 
     while (1)
@@ -259,6 +226,13 @@ int nut_server_start(nut_server_t* server)
         if (client_fd < 0)
         {
             perror("accept");
+            continue;
+        }
+
+        if (!is_own_address(client_addr.sin_addr))
+        {
+            fprintf(stderr, "Refused connection from %s\n", inet_ntoa(client_addr.sin_addr));
+            close(client_fd);
             continue;
         }
 
@@ -285,11 +259,4 @@ int nut_server_start(nut_server_t* server)
             continue;
         }
     }
-
-    printf("huh?\n");
-
-    // Not reached, but for completeness.
-    pthread_attr_destroy(&attr);
-    close(sock);
-    return 0;
 }

@@ -6,7 +6,7 @@
 typedef struct kv_store_pair
 {
     const char* key;
-    const char* value;
+    const void* value;
 } kv_store_pair_t;
 
 // Opaque struct for thread-safe tagged key-value store.
@@ -22,14 +22,13 @@ void kv_store_destroy(kv_store_t* store);
 // The pointer must remain valid and unchanged for the lifetime of the entry.
 void kv_store_set(kv_store_t* store, const char* key, const void* value);
 
-// Get a key-value pair by key. Returns a pointer to a static kv_store_pair_t if found, or NULL.
-// The returned pointer is only valid until the store is destroyed.
-const kv_store_pair_t* kv_store_get(kv_store_t* store, const char* key);
+// Get the value of a key, or NULL when the store does not hold the key.
+const void* kv_store_get(kv_store_t* store, const char* key);
 
 // Iterator function type: called with the pair and user_data. Return 0 to continue, nonzero to stop.
 typedef int (*kv_store_iter_func)(const kv_store_pair_t* pair, void* user_data);
 
-// Iterate over all key-value pairs (thread-safe, blocks writers for the duration).
+// Iterate over all key-value pairs. 'iter' gets a copy of the pair and runs without the lock, so it can block.
 void kv_store_iterate(kv_store_t* store, kv_store_iter_func iter, void* user_data);
 
 // Create and initialize a store with an array of kv_store_pair_t.

@@ -91,7 +91,7 @@ int nut_proto_split_args(char *command, char **argv, int max_args)
     return argc;
 }
 
-ssize_t nut_proto_readline(int sock_fd, char *buf, size_t buf_size, size_t *buf_len, char **line_out)
+ssize_t nut_proto_readline(int sock_fd, char *buf, size_t buf_size, size_t *buf_len, char *line)
 {
     ssize_t ret;
     size_t len = *buf_len;
@@ -102,9 +102,8 @@ ssize_t nut_proto_readline(int sock_fd, char *buf, size_t buf_size, size_t *buf_
         if (newline)
         {
             size_t line_len = (size_t)(newline - buf);
-            // Null-terminate the line.
-            buf[line_len] = '\0';
-            *line_out = buf;
+            memcpy(line, buf, line_len);
+            line[line_len] = '\0';
             size_t remain = len - (line_len + 1);
             if (remain > 0)
             {

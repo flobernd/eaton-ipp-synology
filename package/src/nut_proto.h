@@ -11,9 +11,10 @@
 // Returns -1 if max_args would be exceeded, else argc.
 int nut_proto_split_args(char *command, char **argv_out, int max_args);
 
-// Reads a line from the socket into buf, null-terminates, and outputs a pointer to the line.
+// Reads a line from the socket and copies it, without its newline and null-terminated, to 'line', which has room for
+// 'buf_size' bytes. The bytes after the line stay in 'buf' for the next call.
 // Returns the length of the line, 0 on EOF, or -1 on error.
-ssize_t nut_proto_readline(int sock_fd, char *buf, size_t buf_size, size_t *buf_len, char **line_out);
+ssize_t nut_proto_readline(int sock_fd, char *buf, size_t buf_size, size_t *buf_len, char *line);
 
 // Writes a line to the socket. Returns bytes written or -1 on error.
 int nut_proto_writeline(int sock_fd, const char *line);

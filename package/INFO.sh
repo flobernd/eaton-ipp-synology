@@ -8,7 +8,7 @@ true
 . /pkgscripts/include/pkg_util.sh
 
 package="eaton-ipp"
-version="1.75.183-1"
+version="1.75.183-2"
 os_min_ver="7.0-40761"
 displayname="Eaton Intelligent Power Protector"
 arch="$(pkg_get_platform_family)"
@@ -34,3 +34,5 @@ support_center="no"
 [ "$(caller)" != "0 NULL" ] && return 0
 
 pkg_dump_info
+# 'pkg_dump_info' prints the fields of a fixed list, which lacks 'support_url'.
+echo "support_url=\"${support_url}\""

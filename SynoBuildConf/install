@@ -31,6 +31,7 @@ InstallSynologyConfig(){
 }
 
 MakePackage() {
+    # shellcheck disable=SC1091
     source /pkgscripts/include/pkg_util.sh
 
     pkg_make_package $INST_DIR $PKG_DIR

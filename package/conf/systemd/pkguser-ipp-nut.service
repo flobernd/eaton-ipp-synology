@@ -5,3 +5,4 @@ Description=Eaton Intelligent Power Protector NUT proxy
 Type=simple
 ExecStart=/var/packages/eaton-ipp/target/ipp_nut_proxy
 Restart=on-failure
+RestartSec=5

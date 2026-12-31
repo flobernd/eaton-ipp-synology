@@ -2,8 +2,11 @@ FROM debian:trixie-slim
 
 # Environment
 
-ENV TOOLKIT_VER=7.2
-ENV PLATFORM=epyc7002
+ARG TOOLKIT_VER
+ARG PLATFORM
+
+ENV TOOLKIT_VER=${TOOLKIT_VER}
+ENV PLATFORM=${PLATFORM}
 
 # Set up runtime dependencies
 
@@ -11,7 +14,9 @@ ENV PLATFORM=epyc7002
 RUN set -eux; \
     apt-get update; \
     apt-get install -y --no-install-recommends \
+        ca-certificates \
         cifs-utils \
+        curl \
         libcap2-bin \
         python3 \
         python3-pip \
@@ -46,11 +51,7 @@ RUN set -eux; \
     apt-get clean; \
     rm -rf /var/lib/apt/lists/*;
 
-COPY docker-entrypoint.sh /usr/local/bin/
-
-# Entrypoint config
+# 'build.sh' runs the entrypoint of the mounted checkout, which calls the toolkit from this
+# directory.
 
 WORKDIR /toolkit/pkgscripts-ng
-ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
-
-CMD [""]

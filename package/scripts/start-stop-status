@@ -31,14 +31,19 @@ service_name_nut="pkguser-ipp-nut.service"
 
 case $1 in
     start)
+        # The file of the signal that shut the NAS down is still there at the next boot, and the
+        # proxy reports it.
+        rm -f "${SYNOPKG_PKGDEST}/lb_timestamp"
+
         if ! check_ipp_shutdown_config; then
+            # The units start without the notification as well.
             /usr/syno/bin/synodsmnotify \
                 -c "com.eaton.IPP" \
                 -l warn \
                 @administrators \
                 "eaton-ipp:app:title" \
                 "eaton-ipp:app:text" \
-                "Incorrect shutdown configuration. Automatic shutdown will NOT work! Please visit 'https://github.com/flobernd/eaton-ipp-synology' for detailed instructions"
+                "Incorrect shutdown configuration. Automatic shutdown will NOT work! Please visit 'https://github.com/flobernd/eaton-ipp-synology' for detailed instructions" || true
         fi
 
         /usr/syno/bin/synosystemctl start "${service_name}"
@@ -51,17 +56,20 @@ case $1 in
     status)
         # https://help.synology.com/developer-guide/synology_package/scripts.html#start-stop-status
 
-        status=$(/usr/syno/bin/synosystemctl get-active-status "${service_name}") || exit 4
-        case "${status}" in
-            active)
-                exit 0 # package is running
-                ;;
-            inactive)
-                exit 3 # package is not running
-                ;;
-            *)
-                exit 4 # package status is unknown
-                ;;
-        esac
+        for unit in "${service_name}" "${service_name_nut}"; do
+            status=$(/usr/syno/bin/synosystemctl get-active-status "${unit}") || exit 4
+            case "${status}" in
+                active)
+                    ;;
+                inactive)
+                    exit 3 # package is not running
+                    ;;
+                *)
+                    exit 4 # package status is unknown
+                    ;;
+            esac
+        done
+
+        exit 0 # package is running
     ;;
 esac

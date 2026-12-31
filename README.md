@@ -61,39 +61,46 @@ This repository contains tooling to build and package Eaton IPP for Synology DSM
 
 ## Build the Package
 
-There are two primary ways to build this package, depending on your preferred workflow.
-
-### 1. Using the provided Docker Builder Image
-
-A pre-configured Docker builder image is available to streamline the build process. Use the following commands to build the Eaton IPP
-package. The Docker builder image is created on demand. Please note that the initial run may take some time, as the Synology Toolkit will
-be downloaded during this process:
+The build needs an x86_64 Linux host with Docker. Clone the repository and run the build script:
 
 ```bash
 git clone https://github.com/flobernd/eaton-ipp-synology
-
-cd build
+cd eaton-ipp-synology/build
 ./build.sh
 ```
 
-After the build process completes, the final package artifacts will be located in the `build/packages` directory.
+The first run downloads the Synology Toolkit and takes some time. The finished package is in the `build/packages` folder
+of the repository.
+
+The build also downloads Eaton's installer and checks its SHA-256. When the download fails, open the URL from the error
+message in a browser, save the file as `build/downloads/ipp-linux_1.75.183-1_amd64.deb` and run `./build.sh` again.
+
+The script keeps the Docker image and one container for each checkout of the repository, which speeds up later builds.
+Two options replace them:
+
+- `--force-build` builds the image again and creates a new container.
+- `--force-recreate` creates a new container from the existing image.
 
 > [!NOTE]
-> To speed up subsequent builds, both the Docker image and the Docker container are retained.
-If you no longer need them, you can remove both manually by running:
+> When you no longer need them, remove the containers of each checkout and the images of each toolkit version:
 >
 > ```bash
-> docker rm -f dsm-builder-eaton-ipp
-> docker rmi -f flobernd/dsm-builder-epyc7002-7.2:latest
+> docker rm -f $(docker ps -aq --filter name=eaton-ipp-synology-builder-)
+> docker rmi $(docker images -q eaton-ipp-synology-builder)
 > ```
 
-### 2. Manual Build with Synology Developer Toolkit
+## Limits
 
-Alternatively, you can build the package manually using the Synology Developer Toolkit. This approach is ideal if you already have the
-toolkit installed or prefer a more hands-on build process.
+The package is for x86_64 models.
 
-Detailed setup- and build instructions are available in the official
-[Synology Developer Toolkit guide](https://help.synology.com/developer-guide/getting_started/prepare_environment.html).
+The package works with a UPS that has a network card. It cannot use a UPS that is connected by USB, because DSM gives a
+package no write access to USB devices. For such a UPS, you do not need the package. Select the UPS type for USB in the
+UPS settings of DSM instead.
+
+The package contains a NUT proxy, which passes the shutdown signal of IPP to the UPS monitoring of DSM. The proxy needs
+the TCP port 3493 free and accepts connections from the NAS itself alone.
+
+IPP 1.75 has the vulnerabilities CVE-2026-22615 to CVE-2026-22619, which affect each version below 2.0.
 
 ## Install the Package
 
@@ -116,7 +123,7 @@ To enable native UPS monitoring functionality in Synology DSM and to configure i
    is checked.
 
 > [!WARNING]
-> Without the "Restart automatically when the power supply is restored" option, DSM will shut down correctly but will not boot back up when 
+> Without the "Restart automatically when the power supply is restored" option, DSM will shut down correctly but will not boot back up when
 > the UPS cycles its outlets. You would have to press the physical power button on the NAS to bring it back online.
 
 To verify the setup, click the **Device Information** button in the DSM UPS settings. This should display some static data, such as:
@@ -142,7 +149,8 @@ If you see this information, the Eaton IPP proxy UPS integration is working as e
 
 ## Configure IPP
 
-Access the IPP web interface to begin configuration. The default login credentials are `admin` for both username and password.
+To begin the configuration, open the IPP web interface at `https://<address of the NAS>:4680`. The default login
+credentials are `admin` for both username and password.
 
 After logging in, navigate to the "Auto Discovery" menu to detect and connect to your UPS. Once connected, go to the "Shutdown" menu to
 configure the detected power source and specify the corresponding outlet/group.
@@ -169,9 +177,10 @@ The default values are:
 It is highly recommended to verify the shutdown behavior by using the "Test shutdown" option found in the "Shutdown" section of the IPP
 web-interface.
 
-If everything is functioning correctly, DSM should enter safe mode after a few seconds, unmounting all volumes and stopping all services.
-SSH access will remain available in this state. To exit safe mode, you must either power cycle the device (this is totally safe to do in
-this state) or, alternatively, execute `sudo /sbin/reboot` via SSH.
+If everything is functioning correctly, DSM enters safe mode. At the shutdown signal, DSM stops each package, IPP and
+the proxy among them, and SSH within about 5 seconds, and it mounts the root file system read-only within about 10
+seconds. The NAS stays in safe mode until its power is cut, and it starts again when power returns. To end the test, cut
+the power of the NAS and restore it.
 
 ## Disclaimer
 
@@ -189,10 +198,9 @@ power returns - in order to power cycle all devices (forced reboot).
 If DSM initiates its own reboot before the UPS has completed its shutdown sequence, the NAS becomes susceptible to an improper shutdown
 when power is lost again. This behavior ultimately defeats the purpose of the UPS and undermines the protection it is designed to provide.
 
-With the Eaton IPP UPS proxy, the standard automatic reboot behavior of DSM does not work. This is because the proxy does not continuously
-monitor the UPS status, but simply reacts to an event triggered by the shutdown script configured in IPP. As a result, DSM will not
-automatically restart when AC power returns, **unless the UPS is configured to briefly cut the power and reboot itself after power is
-restored (forced reboot)**.
+With the Eaton IPP UPS proxy, the standard automatic reboot behavior of DSM does not work. DSM stops the proxy on
+the way into safe mode, so nothing tells DSM that the power is back. The UPS therefore has to cut the power of the NAS
+once: **configure the UPS to briefly cut the power and reboot itself after power is restored (forced reboot)**.
 
 ## License
 
@@ -209,4 +217,4 @@ Eaton® Intelligent Power® Protector is licensed under its respective license.
 [issues-shield]: https://img.shields.io/github/issues/flobernd/eaton-ipp-synology.svg?style=flat-square
 [issues-url]: https://github.com/flobernd/eaton-ipp-synology/issues
 [license-shield]: https://img.shields.io/github/license/flobernd/eaton-ipp-synology.svg?style=flat-square
-[license-url]: https://github.com/flobernd/eaton-ipp-synology/blob/master/LICENSE.txt
+[license-url]: https://github.com/flobernd/eaton-ipp-synology/blob/master/LICENSE

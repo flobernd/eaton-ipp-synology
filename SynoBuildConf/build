@@ -1,19 +1,21 @@
 #!/bin/bash
 
-(
-	cd package/src
-	mkdir -p build
-	cmake -DCMAKE_BUILD_TYPE=Release -S . -B build
-	cd build
-	make
-)
+# The toolkit sources this script inside the condition of an 'if', where bash ignores 'set -e', so
+# each step has to end the script itself.
 
-cd package
+cmake -DCMAKE_BUILD_TYPE=Release -S package/src -B package/src/build || exit 1
+cmake --build package/src/build || exit 1
 
+cd package || exit 1
+
+# The toolkit sets 'MakeClean'.
+# shellcheck disable=SC2154
 case ${MakeClean} in
 	[Yy][Ee][Ss])
-		make clean
+		make clean || exit 1
 		;;
 esac
 
-make ${MAKE_FLAGS}
+# 'MAKE_FLAGS' holds several words.
+# shellcheck disable=SC2086
+make ${MAKE_FLAGS} || exit 1

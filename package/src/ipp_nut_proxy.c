@@ -10,7 +10,6 @@
 #include <string.h>
 #include <netinet/in.h>
 #include <signal.h>
-#include <pthread.h>
 #include <stdatomic.h>
 #include <errno.h>
 #include <unistd.h>
@@ -22,8 +21,6 @@
 static const nut_ups_variable_t ups_vars[] = 
 {
     { "battery.charge"        , NUT_VAR_TYPE_NUMBER, "100.00" },
-    { "battery.runtime"       , NUT_VAR_TYPE_NUMBER, "600.00" },
-    { "battery.runtimelow"    , NUT_VAR_TYPE_NUMBER,  "60.00" },
     { "battery.voltage"       , NUT_VAR_TYPE_NUMBER,  "52.00" },
     { "device.mfr"            , NUT_VAR_TYPE_STRING, "EATON"  },
     { "device.model"          , NUT_VAR_TYPE_STRING, "Eaton Intelligent Power Protector Relay" },
@@ -71,36 +68,23 @@ int main()
     const nut_ups_t* const ups_devices[] = { ups };
     size_t ups_devices_count = sizeof(ups_devices) / sizeof(ups_devices[0]);
 
-    // Synology expects an admin user named "monuser" with password "secret".
-    nut_server_t* server = nut_server_create(&addr, ups_devices, ups_devices_count, "monuser", "secret");
+    nut_server_t* server = nut_server_create(&addr, ups_devices, ups_devices_count);
     if (!server)
     {
         fprintf(stderr, "Failed to create NUT server.\n");
         return 1;
     }
 
-    volatile sig_atomic_t terminate = 0;
-    watcher_args_t watcher_args = { ups, &terminate };
-
-    pthread_t signal_watcher_thread;
-    if (signal_watcher_start(&watcher_args, &signal_watcher_thread) != 0)
+    if (signal_watcher_start(ups) != 0)
     {
-        perror("pthread_create");
-        nut_server_destroy(server);
+        fprintf(stderr, "Failed to start the signal watcher.\n");
         return 1;
     }
 
     // Start the server (blocking call).
-    int result = nut_server_start(server);
-    if (result < 0)
-    {
-        fprintf(stderr, "Failed to start NUT server.\n");
-    }
+    nut_server_start(server);
+    fprintf(stderr, "Failed to start NUT server.\n");
 
-    // Stop the watcher thread and wait for it to finish.
-    signal_watcher_stop(&watcher_args, signal_watcher_thread);
-
-    nut_server_destroy(server);
-
-    return result;
+    // The watcher thread uses the UPS until the process ends, so nothing is freed here.
+    return 1;
 }

@@ -18,6 +18,11 @@ typedef struct nut_command_entry
 // Returns NUT_CMD_HANDLED, NUT_CMD_UNHANDLED, or < 0 on error.
 static int dispatch(nut_client_context_t* context, int argc, char** argv, const nut_command_entry_t* command_table, size_t count)
 {
+    if (argc == 0)
+    {
+        return NUT_CMD_UNHANDLED;
+    }
+
     const char *cmd = argv[0];
 
     for (size_t i = 0; i < count; ++i)
@@ -64,6 +69,7 @@ static int handle_starttls(nut_client_context_t* context, int argc, char** argv)
     return NUT_CMD_HANDLED;
 }
 
+// The proxy accepts each user name and each password. DSM sends 'monuser' and 'secret'.
 static int handle_username(nut_client_context_t* context, int argc, char** argv)
 {
     int ret;
@@ -128,8 +134,7 @@ static int handle_login(nut_client_context_t* context, int argc, char** argv)
 
     const char* ups_name = argv[0];
 
-    const kv_store_pair_t* ups_device_entry = kv_store_get(context->server->ups_devices, ups_name);
-    if (!ups_device_entry)
+    if (!kv_store_get(context->server->ups_devices, ups_name))
     {
         WRITELINE(context->client_fd, "ERR UNKNOWN-UPS");
         return NUT_CMD_HANDLED;
@@ -158,7 +163,7 @@ static int print_ups(const kv_store_pair_t* pair, void* user_data)
     iter_result_arg_t* result_arg = (iter_result_arg_t*)user_data;
     const nut_client_context_t* context = (const nut_client_context_t*)result_arg->user_data;
 
-    const nut_ups_t* ups = (const nut_ups_t*)pair->value;
+    const nut_ups_t* ups = pair->value;
 
     int ret = nut_proto_writelinef(context->client_fd, "UPS %s \"%s\"", ups->name, ups->description);
     if (ret <= 0)
@@ -203,7 +208,7 @@ static int print_var(const kv_store_pair_t* pair, void* user_data)
     const nut_client_context_t* context = args->context;
     const char* ups_name = args->ups_name;
 
-    const nut_ups_variable_t* var = (const nut_ups_variable_t*)pair->value;
+    const nut_ups_variable_t* var = pair->value;
 
     int ret;
     if (var->type == NUT_VAR_TYPE_STRING)
@@ -236,14 +241,12 @@ static int handle_list_var(nut_client_context_t* context, int argc, char** argv)
 
     const char* ups_name = argv[0];
 
-    const kv_store_pair_t* ups_device_entry = kv_store_get(context->server->ups_devices, ups_name);
-    if (!ups_device_entry)
+    const nut_ups_t* ups_device = kv_store_get(context->server->ups_devices, ups_name);
+    if (!ups_device)
     {
         WRITELINE(context->client_fd, "ERR UNKNOWN-UPS");
         return NUT_CMD_HANDLED;
     }
-
-    const nut_ups_t* ups_device = (const nut_ups_t*)ups_device_entry->value;
 
     WRITELINEF(context->client_fd, "BEGIN LIST VAR %s", ups_name);
     
@@ -284,23 +287,19 @@ static int handle_get_var(nut_client_context_t* context, int argc, char** argv)
     const char* ups_name = argv[0];
     const char* var_name = argv[1];
 
-    const kv_store_pair_t* ups_device_entry = kv_store_get(context->server->ups_devices, ups_name);
-    if (!ups_device_entry)
+    const nut_ups_t* ups_device = kv_store_get(context->server->ups_devices, ups_name);
+    if (!ups_device)
     {
         WRITELINE(context->client_fd, "ERR UNKNOWN-UPS");
         return NUT_CMD_HANDLED;
     }
 
-    const nut_ups_t* ups_device = (const nut_ups_t*)ups_device_entry->value;
-
-    const kv_store_pair_t* var_entry = kv_store_get(ups_device->ups_variables, var_name);
-    if (var_entry == NULL)
+    const nut_ups_variable_t* var = kv_store_get(ups_device->ups_variables, var_name);
+    if (!var)
     {
         WRITELINE(context->client_fd, "ERR VAR-NOT-SUPPORTED");
         return NUT_CMD_HANDLED;
     }
-
-    const nut_ups_variable_t* var = (const nut_ups_variable_t*)var_entry->value;
 
     if (var->type == NUT_VAR_TYPE_STRING)
     {
@@ -355,7 +354,7 @@ int nut_handle_command(nut_client_context_t* context, char* command)
     int argc = nut_proto_split_args(command, argv, NUT_MAX_ARGS);
     if (argc <= 0)
     {
-        printf("Failed to split NUT command.\n");
+        fprintf(stderr, "Failed to split NUT command.\n");
         return NUT_CMD_ERROR;
     }
 
