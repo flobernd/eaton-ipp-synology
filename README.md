@@ -34,8 +34,6 @@
 
 ## About the Project
 
-![Eaton IPP](./images/ipp.png)
-
 Eaton's Intelligent Power Protector (IPP) software provides graceful, automatic shutdown of network devices during a prolonged power
 disruption, preventing data loss and saving work-in-progress.
 
@@ -52,10 +50,9 @@ shutdown sequence. Key benefits include:
 - Fine-grained control over the timing of shutdown events
 - Flexible configuration of shutdown order and delays across multiple agents
 - Assignment of specific power sources or output groups (main, outlet 1, outlet 2)
-- Seamless integration with Eaton Intelligent Power Manager (IPM)
 
-With this solution, you can apply consistent shutdown conditions across both IPP agents and IPM-managed servers. For example, you can
-ensure the NAS is only powered down after dependent systems, such as servers or clusters, have been safely shut down.
+With this solution, you can apply consistent shutdown conditions across your IPP agents. For example, you can ensure the
+NAS is only powered down after dependent systems, such as servers or clusters, have been safely shut down.
 
 This repository contains tooling to build and package Eaton IPP for Synology DSM 7 using the official Eaton IPP deb installer package.
 
@@ -72,8 +69,9 @@ cd eaton-ipp-synology/build
 The first run downloads the Synology Toolkit and takes some time. The finished package is in the `build/packages` folder
 of the repository.
 
-The build also downloads Eaton's installer and checks its SHA-256. When the download fails, open the URL from the error
-message in a browser, save the file as `build/downloads/ipp-linux_1.75.183-1_amd64.deb` and run `./build.sh` again.
+The build also downloads Eaton's installer and the source of libusb and checks the SHA-256 of each file. When a download
+fails, open the URL from the error message in a browser, save the file in `build/downloads` as
+`eaton-ipp-linux-2-00-1019.deb` or `libusb-1.0.30.tar.bz2`, and run `./build.sh` again.
 
 The script keeps the Docker image and one container for each checkout of the repository, which speeds up later builds.
 Two options replace them:
@@ -91,16 +89,28 @@ Two options replace them:
 
 ## Limits
 
-The package is for x86_64 models.
+The package is for x86_64 models with DSM 7.2 or later.
 
-The package works with a UPS that has a network card. It cannot use a UPS that is connected by USB, because DSM gives a
-package no write access to USB devices. For such a UPS, you do not need the package. Select the UPS type for USB in the
-UPS settings of DSM instead.
+The package needs a UPS with a network card that IPP 2.0 can talk to. IPP 2.0 reaches the card over MQTT (TCP port 8883
+of the card), which Eaton documents for its gigabit network cards Network-M2 and Network-M3. The package was not tested
+with an older card such as the Network-MS, and IPP 2.0 offers no SNMP for it. For such a card, use the package with
+IPP 1.75 on the branch [`1.75`](https://github.com/flobernd/eaton-ipp-synology/tree/1.75).
+
+The package cannot use a UPS that is connected by USB, because each USB device belongs to root on DSM and the user
+account of the package has no right to write to it. For such a UPS, you do not need the package. Select the UPS type for
+USB in the UPS settings of DSM instead.
 
 The package contains a NUT proxy, which passes the shutdown signal of IPP to the UPS monitoring of DSM. The proxy needs
-the TCP port 3493 free and accepts connections from the NAS itself alone.
+the TCP port 3493 free and accepts connections from the NAS itself alone. The package also needs the TCP port 4680 free,
+and the TCP port 4679 on the loopback address.
 
-IPP 1.75 has the vulnerabilities CVE-2026-22615 to CVE-2026-22619, which affect each version below 2.0.
+Your browser needs to reach the port 4680 of the NAS itself, so the page of IPP does not open through QuickConnect or a
+reverse proxy.
+
+Each process on the NAS can reach IPP on `127.0.0.1:4679` with no login.
+
+IPP 2.0 does not start without libusb. The package therefore contains libusb 1.0.30 under the LGPL-2.1, built from the
+source that the build downloads.
 
 ## Install the Package
 
@@ -110,6 +120,11 @@ it.
 Check the "Run after installation" option if you want the package to start automatically after installation.
 
 If you want to manually start or stop the package later, you can do so from the DSM Package Center.
+
+## Upgrade from IPP 1.75
+
+IPP 2.0 does not take the settings of IPP 1.75 over. After the upgrade, set up the UPS again as described in
+[Configure IPP](#configure-ipp). The NAS is not protected until then.
 
 ## Configure UPS Monitoring in DSM
 
@@ -149,38 +164,22 @@ If you see this information, the Eaton IPP proxy UPS integration is working as e
 
 ## Configure IPP
 
-To begin the configuration, open the IPP web interface at `https://<address of the NAS>:4680`. The default login
-credentials are `admin` for both username and password.
+Sign in to DSM as an administrator and open IPP from the main menu of DSM. IPP has no login of its own.
 
-After logging in, navigate to the "Auto Discovery" menu to detect and connect to your UPS. Once connected, go to the "Shutdown" menu to
-configure the detected power source and specify the corresponding outlet/group.
+At the first visit, your browser warns about the certificate, because the package creates the certificate itself. The
+link from DSM works for one minute. When the page asks you to open IPP from the main menu of DSM, do so again.
 
-For more detailed information about configuration options and advanced settings, refer to the
-[official Eaton IPP User Guide (PDF)](https://www.eaton.com/content/dam/eaton/products/backup-power-ups-surge-it-power-distribution/power-management-software-connectivity/eaton-intelligent-power-protector/eaton-ipp-user-guide-p-164000291.pdf).
-
-**Important:** In the "Shutdown" > "Configuration" section, ensure that you retain the default settings for both "Shutdown Type" and
-"Shutdown Script". Any other value **will not work**!
-
-The default values are:
-
-- "Shutdown Type": `Script`
-- "Shutdown Script": `/usr/local/packages/@appstore/eaton-ipp/configs/actions/signal_lb.sh`
+A fresh install protects nothing. Add the network card of your UPS as the power source in the page of IPP.
 
 > [!WARNING]
-> Changing these options will prevent the shutdown functionality from working properly.
+> Keep the shutdown type at a value other than `none`. With `none`, IPP does not shut the NAS down, and the UPS still
+> cuts the power.
 
-> [!NOTE]
-> If the configuration is incorrect, the package will display a warning at startup.
+The package shows a warning on the DSM desktop at each start while no power source is set or the shutdown type is
+`none`.
 
-### Test the Shutdown Command
-
-It is highly recommended to verify the shutdown behavior by using the "Test shutdown" option found in the "Shutdown" section of the IPP
-web-interface.
-
-If everything is functioning correctly, DSM enters safe mode. At the shutdown signal, DSM stops each package, IPP and
-the proxy among them, and SSH within about 5 seconds, and it mounts the root file system read-only within about 10
-seconds. The NAS stays in safe mode until its power is cut, and it starts again when power returns. To end the test, cut
-the power of the NAS and restore it.
+"Shutdown duration" is the time from the shutdown signal until the UPS cuts the power. The package sets it to 120
+seconds. Raise the value when the NAS needs longer to stop its services.
 
 ## Disclaimer
 
@@ -201,6 +200,14 @@ when power is lost again. This behavior ultimately defeats the purpose of the UP
 With the Eaton IPP UPS proxy, the standard automatic reboot behavior of DSM does not work. DSM stops the proxy on
 the way into safe mode, so nothing tells DSM that the power is back. The UPS therefore has to cut the power of the NAS
 once: **configure the UPS to briefly cut the power and reboot itself after power is restored (forced reboot)**.
+
+## IPP 1.75
+
+The branch [`1.75`](https://github.com/flobernd/eaton-ipp-synology/tree/1.75) of this repository holds the package with
+IPP 1.75. Use it for a NAS with DSM 7.0 or 7.1. Use it as well for a UPS with an older network card such as the
+Network-MS, on DSM 7.0 or later.
+
+IPP 1.75 has the vulnerabilities CVE-2026-22615 to CVE-2026-22619, which affect each version below 2.0.
 
 ## License
 

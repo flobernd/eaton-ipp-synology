@@ -4,55 +4,70 @@ set -o pipefail
 set -o nounset
 set -e
 
-installer_url="https://www.eaton.com/content/dam/eaton/products/backup-power-ups-surge-it-power-distribution/power-management-software-connectivity/eaton-intelligent-power-protector/software/ippv1-75/ipp-linux_1.75.183-1_amd64.deb"
-installer_sha256="16eb1df27bff587203ed7e3b44c7bff1eb6220acac7bbc269b2cff47978346ac"
+ipp_url="https://www.eaton.com/content/dam/eaton/products/backup-power-ups-surge-it-power-distribution/power-management-software-connectivity/eaton-intelligent-power-protector/software/eaton-ipp-linux-2-00-1019.deb"
+ipp_sha256="3ef08b580f50b947037f1cf4511fcc563b3b35e22acfeb87294d4f86b079dee5"
+
+libusb_url="https://github.com/libusb/libusb/releases/download/v1.0.30/libusb-1.0.30.tar.bz2"
+libusb_sha256="fea36f34f9156400209595e300840767ab1a385ede1dc7ee893015aea9c6dbaf"
+
+ipp_file="/toolkit/downloads/${ipp_url##*/}"
+libusb_file="/toolkit/downloads/${libusb_url##*/}"
 
 if [[ -z "$1" ]]; then
     echo "Missing source directory argument." >&2
     exit 1
 fi
 
-# Fetch the installer before the deployment, which takes minutes, so that a failed download ends the
-# build at once.
+fetch() {
+    local url="$1"
+    local sha256="$2"
+    local file="$3"
 
-installer_name="${installer_url##*/}"
-installer="/toolkit/downloads/$installer_name"
-candidate="$installer"
+    local candidate="$file"
 
-if [[ ! -f "$installer" ]]; then
-    candidate="$installer.part"
+    if [[ ! -f "$file" ]]; then
+        candidate="$file.part"
 
-    if ! curl "$installer_url" \
-        --fail \
-        --silent \
-        --show-error \
-        --compressed \
-        -H 'User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:142.0) Gecko/20100101 Firefox/142.0' \
-        -H 'Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8' \
-        -H 'Accept-Language: en-US,en;q=0.5' \
-        -H 'Accept-Encoding: gzip, deflate, br, zstd' \
-        --output "$candidate"
-    then
-        echo "Failed to download the installer from '$installer_url'." >&2
-        echo "Please fetch the file in a browser and put it into 'build/downloads' as '$installer_name'." >&2
+        # The release page of libusb answers with a redirect.
+        if ! curl "$url" \
+            --fail \
+            --location \
+            --silent \
+            --show-error \
+            --compressed \
+            -H 'User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:142.0) Gecko/20100101 Firefox/142.0' \
+            -H 'Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8' \
+            -H 'Accept-Language: en-US,en;q=0.5' \
+            -H 'Accept-Encoding: gzip, deflate, br, zstd' \
+            --output "$candidate"
+        then
+            echo "Failed to download '$url'." >&2
+            echo "Please fetch the file in a browser and put it into 'build/downloads' as '${file##*/}'." >&2
+            exit 1
+        fi
+    fi
+
+    local found_sha256
+    found_sha256=$(sha256sum < "$candidate" | cut -d ' ' -f 1)
+
+    if [[ "$found_sha256" != "$sha256" ]]; then
+        echo "The file 'build/downloads/${candidate##*/}' has the wrong SHA-256." >&2
+        echo "Expected: $sha256" >&2
+        echo "Found:    $found_sha256" >&2
         exit 1
     fi
-fi
 
-found_sha256=$(sha256sum < "$candidate" | cut -d ' ' -f 1)
+    # Only a verified download gets the final name, which later runs look for.
+    if [[ "$candidate" != "$file" ]]; then
+        mv "$candidate" "$file"
+    fi
+}
 
-if [[ "$found_sha256" != "$installer_sha256" ]]; then
-    echo "The file 'build/downloads/${candidate##*/}' has the wrong SHA-256." >&2
-    echo "Expected: $installer_sha256" >&2
-    echo "Found:    $found_sha256" >&2
-    exit 1
-fi
+# Fetch the files before the deployment, which takes minutes, so that a failed download ends the
+# build at once.
 
-# Only a verified download gets the name of the installer, which later runs look for.
-
-if [[ "$candidate" != "$installer" ]]; then
-    mv "$candidate" "$installer"
-fi
+fetch "$ipp_url" "$ipp_sha256" "$ipp_file"
+fetch "$libusb_url" "$libusb_sha256" "$libusb_file"
 
 # Deploying the environment requires 'CAP_SYS_ADMIN'. We do it at runtime at the first start. The
 # marker is written last, so an interrupted deployment starts over at the next run.
@@ -72,12 +87,13 @@ if [[ ! -f "$build_env/.deployed" ]]; then
 fi
 
 # The Synology Toolkit attempts to hardlink the package source files to the chroot.
-# We have to copy the project files and the installer to the local filesystem to avoid invalid
+# We have to copy the project files and the downloads to the local filesystem to avoid invalid
 # cross-device link errors.
 
 rm -rf /toolkit/source/*
 cp -a /toolkit/sources/* /toolkit/source
-cp "$installer" "/toolkit/source/$1/package/ipp.deb"
+cp "$ipp_file" "/toolkit/source/$1/package/ipp.deb"
+cp "$libusb_file" "/toolkit/source/$1/package/libusb.tar.bz2"
 
 # Build the package.
 

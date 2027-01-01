@@ -12,31 +12,17 @@ set -e
 
 # Write default configuration.
 
-cat > "${SYNOPKG_PKGDEST}/configs/config.js" <<EOF
-cfg =
+# Each account of the NAS can read the package folder.
+mkdir -m 700 "${SYNOPKG_PKGDEST}/data"
+
+# By default, IPP has the UPS cut the power 60 s after the shutdown signal. That can be too early
+# for a NAS that still stops its services.
+cat > "${SYNOPKG_PKGDEST}/data/config.json" <<EOF
 {
-  "shutdownSettings":
-  {
-    "shutdownType": "script",
-    "shutdownScript": "${SYNOPKG_PKGDEST}/configs/actions/signal_lb.sh"
-  },
-  "autoUpdate":
-  {
-    "checkInterval": -1
+  "protection": {
+    "shutdownDuration": 120
   }
 }
 EOF
 
-chmod 600 "${SYNOPKG_PKGDEST}/configs/config.js"
-
-# Write IPP NUT low battery signal script.
-
-script_file="${SYNOPKG_PKGDEST}/configs/actions/signal_lb.sh"
-signal_file="${SYNOPKG_PKGDEST}/lb_timestamp"
-
-cat > "$script_file" <<EOF
-#!/bin/bash
-date +%s > "$signal_file"
-EOF
-
-chmod +x "$script_file"
+chmod 600 "${SYNOPKG_PKGDEST}/data/config.json"

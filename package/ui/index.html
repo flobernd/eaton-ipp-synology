@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="UTF-8" />
+<title>Eaton Intelligent Power Protector</title>
+<p id="text">Opening…</p>
+<script>
+  // DSM hands out the token of the session to its own pages alone, so another website cannot open IPP with it.
+  (async () => {
+    const login = await fetch("/webman/login.cgi").then((r) => r.json()).catch(() => ({}));
+    const token = login.SynoToken || "";
+    const answer = await fetch("open.cgi", { method: "POST", headers: { "X-SYNO-TOKEN": token } });
+    if (answer.ok) location.replace(`https://${location.hostname}:4680/key#${(await answer.text()).trim()}`);
+    else document.getElementById("text").textContent = "Please sign in to DSM as an administrator, then reload this page.";
+  })();
+</script>

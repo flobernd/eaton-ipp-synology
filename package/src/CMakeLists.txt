@@ -13,30 +13,5 @@ project(
 
 find_package(Threads REQUIRED)
 
-add_library(kv_store
-    kv_store.c
-    kv_store.h
-)
-
-target_link_libraries(kv_store PRIVATE Threads::Threads)
-
-add_library(nut_server
-    nut_handler.c
-    nut_proto.c
-    nut_server.c
-    nut_client_context.h
-    nut_handler.h
-    nut_proto.h
-    nut_server.h
-)
-
-target_link_libraries(nut_server PRIVATE kv_store)
-
-add_executable(
-    ipp_nut_proxy
-    ipp_nut_proxy.c
-    watcher.c
-    watcher.h
-)
-
-target_link_libraries(ipp_nut_proxy PRIVATE kv_store nut_server)
+add_executable(ipp_nut_proxy ipp_nut_proxy.c nut_handler.c)
+target_link_libraries(ipp_nut_proxy PRIVATE Threads::Threads)

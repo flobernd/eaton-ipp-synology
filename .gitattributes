@@ -50,6 +50,7 @@
 package/conf/privilege              text eol=lf
 package/conf/resource               text eol=lf
 package/conf/systemd/*.service      text eol=lf
+package/ipp_web.py                  text eol=lf
 package/scripts/postinst            text eol=lf
 package/scripts/pstuninst           text eol=lf
 package/scripts/postupgrade         text eol=lf
@@ -58,6 +59,7 @@ package/scripts/preuninst           text eol=lf
 package/scripts/preupgrade          text eol=lf
 package/scripts/start-stop-status   text eol=lf
 package/ui/config                   text eol=lf
+package/ui/open.cgi                 text eol=lf
 package/ui/texts/**/*               text eol=lf
 SynoBuildConf/build                 text eol=lf
 SynoBuildConf/depends               text eol=lf

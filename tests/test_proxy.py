@@ -85,10 +85,3 @@ class SignalTest(ProxyTest):
         self.stop_proxy(proxy)
         self.start_listening_proxy()
         self.assertEqual(self.client().ask(STATUS), LOW_BATTERY)
-
-    def test_a_folder_that_cannot_be_watched_ends_the_proxy(self):
-        # The user can enter the folder and run the proxy, but the kernel grants a watch on a readable folder alone.
-        self.folder.chmod(0o711)
-        proxy = self.start_proxy(user="nobody", group="nogroup", extra_groups=[])
-        # A death by a signal gives a negative number.
-        self.assertGreater(proxy.wait(timeout=10), 0)

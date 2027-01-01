@@ -1,5 +1,4 @@
 import pathlib
-import shutil
 import socket
 import subprocess
 import tempfile
@@ -19,6 +18,15 @@ def wait_for(condition, what, timeout=10):
         if time.monotonic() > deadline:
             raise AssertionError(f"Waited {timeout} s for {what}")
         time.sleep(0.05)
+
+
+def add_program(test, file, text):
+    """Writes a shell script as a stand-in for a program of DSM, for one test."""
+    file.parent.mkdir(parents=True, exist_ok=True)
+    file.write_text(f"#!/bin/sh\n{text}\n")
+    file.chmod(0o755)
+    # A test can write one program twice.
+    test.addCleanup(file.unlink, missing_ok=True)
 
 
 class Client:
@@ -42,13 +50,12 @@ class Client:
 
 class ProxyTest(unittest.TestCase):
     def setUp(self):
-        # The proxy watches the folder of its executable, so each test gets a copy of its own.
+        # The proxy looks for the signal file in its working directory, so each test gets a folder of its own.
         self.folder = pathlib.Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.signal_file = self.folder / "lb_timestamp"
 
-    def start_proxy(self, **options):
-        executable = shutil.copy(BUILT_PROXY, self.folder)
-        proxy = subprocess.Popen([executable], **options)
+    def start_proxy(self):
+        proxy = subprocess.Popen([BUILT_PROXY], cwd=self.folder)
         self.addCleanup(self.stop_proxy, proxy)
         return proxy
 
